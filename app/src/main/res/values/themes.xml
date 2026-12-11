@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Volt" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/volt_bg</item>
+        <item name="android:colorBackground">@color/volt_bg</item>
+        <item name="android:colorAccent">@color/volt_accent</item>
+        <item name="android:colorPrimary">@color/volt_primary</item>
+        <item name="android:colorPrimaryDark">@color/volt_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:navigationBarColor">@color/volt_bg</item>
+        <item name="android:statusBarColor">@color/volt_bg</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorControlActivated">@color/volt_accent</item>
+        <item name="android:colorControlHighlight">#33258BFF</item>
+    </style>
+
+    <style name="Theme.Volt.Dialog" parent="android:Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@color/volt_surface</item>
+        <item name="android:colorAccent">@color/volt_accent</item>
+        <item name="android:textColorPrimary">@color/volt_text</item>
+        <item name="android:textColorSecondary">@color/volt_text_secondary</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimAmount">0.72</item>
+    </style>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="gutter">12dp</dimen>
+    <dimen name="gutter_large">16dp</dimen>
+    <dimen name="rail_width">76dp</dimen>
+    <dimen name="panel_width">268dp</dimen>
+    <dimen name="card_radius">18dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="touch_primary">64dp</dimen>
+    <dimen name="touch_min">56dp</dimen>
+    <dimen name="mini_bar_height">52dp</dimen>
+    <dimen name="quick_strip_height">44dp</dimen>
+    <dimen name="text_clock">58sp</dimen>
+    <dimen name="text_screen_title">26sp</dimen>
+    <dimen name="text_card_title">18sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_meta">12sp</dimen>
+</resources>

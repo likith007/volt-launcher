@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="volt_bg">#080D18</color>
+    <color name="volt_surface">#101A2B</color>
+    <color name="volt_surface_elevated">#17243A</color>
+    <color name="volt_primary">#176BCE</color>
+    <color name="volt_accent">#258BFF</color>
+    <color name="volt_cyan">#36C8FF</color>
+    <color name="volt_text">#F3F7FF</color>
+    <color name="volt_text_secondary">#A6B6CC</color>
+    <color name="volt_divider">#26364C</color>
+    <color name="volt_success">#38D99B</color>
+    <color name="volt_warning">#FFBD59</color>
+    <color name="volt_error">#FF6176</color>
+    <color name="ic_launcher_background">#080D18</color>
+</resources>
