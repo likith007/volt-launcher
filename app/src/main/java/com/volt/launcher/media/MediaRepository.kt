@@ -122,6 +122,11 @@ class MediaRepository(
         }
     }
 
+    /** Re-discovers sessions and refreshes the current controller state. */
+    fun refresh() {
+        reconnectSessions()
+    }
+
     fun stop() {
         runCatching {
             if (registered) {
@@ -226,7 +231,7 @@ class MediaRepository(
         val album = MediaStateMapper.album(metadata)
         val duration = MediaStateMapper.duration(metadata)
         val position = if (playback != null && playback.state == PlaybackState.STATE_PLAYING) {
-            (playback.position + (SystemClock.elapsedRealtime() - playback.lastPositionUpdate) *
+            (playback.position + (SystemClock.elapsedRealtime() - playback.lastPositionUpdateTime) *
                 (playback.playbackSpeed.takeIf { it > 0f } ?: 0f)).toLong()
         } else {
             playback?.position ?: 0L

@@ -60,7 +60,6 @@ class Elm327Client {
         socket = newSocket
         input = newSocket.inputStream
         output = newSocket.outputStream
-        newSocket.soTimeout = timeoutMs
         // Adapter initialisation is deliberately explicit and validated.
         command("ATZ", 5_000)
         command("ATE0")
@@ -107,18 +106,18 @@ class Elm327Client {
     private fun command(raw: String, timeoutMs: Int = 3_500): String {
         val stream = output ?: error("OBD adapter is not connected")
         val responseStream = input ?: error("OBD adapter is not connected")
-        runCatching { socket?.soTimeout = timeoutMs }
         stream.write((raw + "\r").toByteArray(Charsets.US_ASCII))
         stream.flush()
         val builder = StringBuilder()
         val buffer = ByteArray(256)
         val deadline = System.currentTimeMillis() + timeoutMs.toLong()
         while (System.currentTimeMillis() < deadline) {
-            val count = try {
-                responseStream.read(buffer)
-            } catch (_: SocketTimeoutException) {
-                break
+            val available = runCatching { responseStream.available() }.getOrDefault(0)
+            if (available <= 0) {
+                Thread.sleep(20L)
+                continue
             }
+            val count = runCatching { responseStream.read(buffer) }.getOrDefault(-1)
             if (count <= 0) break
             builder.append(String(buffer, 0, count, Charsets.US_ASCII))
             if (builder.contains(">")) break

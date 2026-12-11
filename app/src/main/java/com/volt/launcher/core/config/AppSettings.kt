@@ -10,6 +10,7 @@ enum class ThemeId(val label: String) {
     ELECTRIC_CYAN("Electric Cyan"),
     GRAPHITE("Graphite"),
     DEEP_PURPLE("Deep Purple"),
+    AURORA("Aurora Green"),
     CUSTOM("Custom Accent");
 
     companion object {
@@ -31,9 +32,9 @@ enum class AppearanceMode(val label: String) {
 
 enum class DrivingMode(val label: String, val description: String) {
     PARK("Park", "Full cockpit with every card"),
-    DRIVE("Drive", "Larger controls, reduced clutter"),
+    DRIVE("Drive", "Hides the information panel to reduce clutter"),
     NIGHT("Night", "Dimmed, low-glare palette"),
-    PASSENGER("Passenger", "Full experience, larger media"),
+    PASSENGER("Passenger", "Full cockpit with an expanded media card"),
     MINIMAL("Minimal", "Clock, media and return control only");
 
     companion object {

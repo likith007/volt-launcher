@@ -1,4 +1,4 @@
-package com.volt.launcher.integrations
+package com.volt.launcher.applications
 
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -76,14 +76,19 @@ class ApplicationsRepository(private val context: Context) {
         if (_loading.value && !force) return
         _loading.value = true
         _error.value = null
-        val result = withContext(Dispatchers.IO) { discover() }
-        result.onSuccess { list ->
-            _apps.value = list
-            list.forEach { app ->
-                if (iconCache.get(app.packageName) == null) {
-                    iconCache.put(app.packageName, decodeIcon(app))
+        // Discovery and icon decoding both happen off the main thread. The app list is
+        // published only when icons are ready, so the drawer never flashes placeholders.
+        val result = withContext(Dispatchers.IO) {
+            discover().onSuccess { list ->
+                list.forEach { app ->
+                    if (iconCache.get(app.packageName) == null) {
+                        decodeIcon(app)?.let { iconCache.put(app.packageName, it) }
+                    }
                 }
             }
+        }
+        result.onSuccess { list ->
+            _apps.value = list
         }.onFailure { error ->
             _error.value = error.message ?: "Could not read installed applications"
         }

@@ -1,0 +1,156 @@
+# Implementation and Verification Checklist
+
+`[x]` = completed and verified where possible. `[ ]` = not done or not verifiable on this
+build host. Device items remain unchecked until a real K2501 unit is used.
+
+## Project foundation
+
+- [x] Separate Git repository at `POCO-DEV/VOLT`
+- [x] Gradle wrapper 9.9.3, AGP 9.5.3, JDK 17
+- [x] Single `:app` module, namespace `com.volt.launcher`
+- [x] `minSdk = 29`, `targetSdk = 29`, `compileSdk = 37`, `compileSdkMinor = 1`
+- [x] `armeabi-v7a` ABI filter
+- [x] Minimal pinned dependencies (Core KTX, Lifecycle, coroutines)
+- [x] ViewBinding and BuildConfig enabled
+- [x] Lint `abortOnError = true`
+- [x] Release signing via gitignored `keystore.properties` + `keys/`
+- [x] MIT license
+- [x] Public GitHub repository
+
+## Manifest and safety
+
+- [x] `MAIN` + `HOME` + `LAUNCHER` activity, landscape, singleTask
+- [x] Notification listener service with system bind permission
+- [x] FileProvider for backup/crash-log sharing, `exported=false`
+- [x] Package visibility queries for launcher, `geo:`, HTTPS, speech
+- [x] No overlay, accessibility, admin, camera, storage or mic permissions
+- [x] `RECORD_AUDIO` removed (system recognizer used instead)
+- [x] `allowBackup=false`, cleartext traffic disabled
+- [x] No root, `su`, system-property or firmware code
+- [x] Reverse camera / calls / projection not intercepted
+
+## Resources and design
+
+- [x] Base colors, strings, dimens, themes, dialog theme
+- [x] 46 vector drawables and launcher icons
+- [x] `activity_main.xml` shell with quick strip, rail, content, panel, mini bar
+- [x] Six screen layouts, widget layouts, item layout
+- [x] Every `R.id.*` reference resolves to a real view
+- [x] Seven named themes + custom accent
+- [x] Automatic day/night and Night dimming
+- [x] Live recolouring of XML and custom views
+- [x] LHD/RHD re-attachment
+- [x] Canvas clock, speed gauge, compass
+- [x] Quick strip, mini bar, nav rail, info panel, dock, media card
+- [x] Minimal mode view and safe screensaver
+- [x] Consistent spacing, radii, typography and state colours
+
+## Core logic
+
+- [x] Immutable `AppSettings` with `sanitized()` repair
+- [x] Pure JSON `SettingsCodec` with schema guard
+- [x] `SettingsRepository` with `StateFlow` + persistence
+- [x] `BackupCodec` export/import with validation
+- [x] Trip persistence separate from settings reset
+- [x] Weather parser, geocoding and offline cache
+- [x] GPS permission/provider/fix state and honest speed
+- [x] `TripTracker` with accuracy and jump rejection
+- [x] Media session discovery and transport capability mapping
+- [x] Connectivity monitor (Wi-Fi, Bluetooth, mobile/ethernet, internet, GPS)
+- [x] ELM327 parser, SPP client, supported PIDs, read-only DTCs
+- [x] Evidence-gated vehicle provider and K2501 detector
+- [x] Voice command parser
+- [x] Diagnostics and local crash logger
+- [x] Manual dependency container
+- [x] `AppSortEngine` extracted for tests
+
+## Screens and shell
+
+- [x] `MainActivity` wiring, observers, immersive mode, Back handling
+- [x] Theme/RHD/shell-mode application
+- [x] Screen cache and lazy creation
+- [x] Deep actions: app launch, map handoff, dialogs, permissions, backup, reset
+- [x] Dashboard with real state and widget visibility
+- [x] Apps screen with search, sort, pin, hide, info
+- [x] Media screen with seek and honest states
+- [x] Navigation screen with preferred map and destination
+- [x] Vehicle screen with GPS, OBD, connectivity, capabilities, diagnostics
+- [x] Settings screen with all documented controls
+- [x] Focus, driving modes, minimal mode, screensaver timer
+- [x] Media keys and voice results handled
+- [x] Notification access request path
+- [x] Diagnostics report
+
+## Tests
+
+- [x] `SettingsCodecTest`
+- [x] `BackupCodecTest`
+- [x] `ThemeResolverTest`
+- [x] `TripTrackerTest`
+- [x] `Elm327ParserTest`
+- [x] `VoiceCommandParserTest`
+- [x] `WeatherParserTest`
+- [x] `AppSortEngineTest`
+- [x] 48 tests pass, 0 failures, 0 skipped
+- [ ] Instrumentation tests
+- [ ] UI / screenshot tests
+
+## Build and release
+
+- [x] `:app:assembleDebug` passes
+- [x] `:app:testDebugUnitTest` passes
+- [x] `:app:lintDebug` passes (0 errors, 220 warnings)
+- [x] `:app:assembleRelease` passes
+- [x] Release APK signed, v2 verified
+- [x] Package/SDK/label verified with `aapt`
+- [x] No native libraries in APK
+- [x] Release/debug SHA-256 recorded
+- [x] Certificate SHA-256 recorded
+- [x] Keystore and passwords excluded from Git
+- [x] Version 1.0.0 / versionCode 1
+
+## Documentation
+
+- [x] `README.md`
+- [x] `ARCHITECTURE.md`
+- [x] `DESIGN_SYSTEM.md`
+- [x] `K2501_INTEGRATION.md`
+- [x] `HARDWARE_COMPATIBILITY.md`
+- [x] `BUILD_GUIDE.md`
+- [x] `INSTALLATION.md`
+- [x] `ROLLBACK.md`
+- [x] `INSTALL_AND_ROLLBACK.md`
+- [x] `TEST_PLAN.md`
+- [x] `SECURITY.md`
+- [x] `CHANGELOG.md`
+- [x] `docs/STATUS.md` with real command output
+- [x] `docs/AUDIT.md`
+- [x] `docs/CHECKLIST.md`
+- [x] `docs/IMPLEMENTATION_PLAN.md`
+- [x] `docs/COMPLETION_REPORT.md`
+
+## Repository hygiene
+
+- [x] No APK, keystore, password or local SDK path committed
+- [x] `.gitignore` covers build outputs, IDE files, keys and captures
+- [x] Initial scaffold pushed to `origin/main`
+- [x] Final feature work committed and pushed
+- [x] Duesy / APK-Lab untouched
+
+## On-device verification (OUTSTANDING)
+
+- [ ] Install release APK on a K2501 unit
+- [ ] Select VOLT as HOME and persist across reboot
+- [ ] Verify 1024 × 600 layout and touch calibration
+- [ ] Verify Back/Home/media keys
+- [ ] Verify reverse camera priority
+- [ ] Verify phone-call priority
+- [ ] Verify projection priority
+- [ ] Verify media session discovery and transport
+- [ ] Verify GPS speed, heading and trip
+- [ ] Verify weather online and cached
+- [ ] Verify map handoff
+- [ ] Verify Bluetooth OBD connection, PIDs and DTC read
+- [ ] Verify themes and RHD on the real panel
+- [ ] Run the full manual matrix in `TEST_PLAN.md`
+- [ ] Record device fingerprint, build SHA-256 and results

@@ -1,0 +1,83 @@
+# Changelog
+
+All notable changes to VOLT are documented here. The project follows a simple
+`MAJOR.MINOR.PATCH` scheme. Dates are ISO 8601.
+
+## [1.0.0] — 2026-12-11
+
+First complete, build-verified release. Not yet tested on a physical head unit.
+
+### Added
+
+- **Cockpit shell** — 1024 × 600 landscape HOME activity with quick strip, navigation rail,
+  content area, information panel and mini media bar; LHD and RHD layouts.
+- **Midnight EV design system** — seven named themes (Midnight EV, Daylight High-Contrast,
+  Night Vision, Electric Cyan, Graphite, Deep Purple, Aurora Green) plus a custom accent,
+  automatic day/night, Night-mode dimming and live recolouring of XML and custom views.
+- **Dashboard** — clock, weather, media card, navigation shortcut, quick actions, GPS speed
+  and trip, connectivity summary and application dock; per-widget visibility.
+- **Application drawer** — `LauncherApps` discovery, search, alphabetical/usage/recent sort,
+  favourites, recents, pin to dock, hide and app-info actions.
+- **Media centre** — notification-listener gateway, `MediaSessionManager` discovery, real
+  metadata and artwork, seek bar, transport controls with honest capability reporting,
+  session selection and manual refresh.
+- **Navigation handoff** — preferred map app selection, `geo:` intent handoff, optional home
+  destination, GPS status that never blocks the handoff.
+- **Vehicle screen** — Canvas speed gauge, compass, GPS trip distance/time, driving-mode
+  chips, connectivity state, evidence-gated capability cards, diagnostics.
+- **Connectivity centre** — Wi-Fi, Bluetooth (including audio device), mobile/ethernet,
+  validated internet and GPS provider state from public framework APIs.
+- **Driving modes** — Park, Drive, Night, Passenger and Minimal, plus VOLT Focus.
+- **Screensaver** — safe in-app clock/media overlay with slow drift, tap to dismiss and
+  Reduce Motion support.
+- **Settings** — appearance, custom accent, RHD, layout/widget visibility, driving mode,
+  screensaver, units, weather geocoding/current location, navigation, dock, hidden apps,
+  permissions, diagnostics, backup/restore, reset and about.
+- **Backup and restore** — versioned JSON export/import with schema validation and
+  debug-telemetry stripping.
+- **Diagnostics** — device profile, display metrics, permission state, capability report,
+  media/GPS/OBD state and local crash logs (never uploaded).
+- **Optional OBD-II** — Bluetooth SPP ELM327 client, adapter initialisation, supported-PID
+  detection, read-only PID polling and read-only stored DTCs.
+- **K2501 detection** — public `Build` field inspection with explicit `Unavailable` results
+  for every unverified vendor signal.
+- **Unit tests** — 48 JVM tests across settings, themes, trip math, ELM327, backup, voice
+  parsing, weather and app sorting.
+- **Documentation** — architecture, design system, hardware compatibility, K2501 policy,
+  build guide, install/rollback, test plan, security, audit, checklist and status.
+
+### Verification
+
+- `:app:assembleDebug` — pass
+- `:app:testDebugUnitTest` — 48 tests, 0 failures, 0 skipped
+- `:app:lintDebug` — 0 errors, 220 warnings
+- `:app:assembleRelease` — pass, signed (APK Signature Scheme v2)
+- Package `com.volt.launcher` 1.0.0, minSdk 29, targetSdk 29, `VOLT`
+- Release APK SHA-256 `30c818a707a17ba2e0e3d5947dfc3eddd90511f4b2b97b7a9c4b1be1e6eae37c`
+- Debug APK SHA-256 `24cc76e9b39e6072a5a5adb6659315d58984139f663303c76db90ad12e281031`
+
+### Known limitations
+
+- **No physical device testing.** Boot, HOME selection, camera/call/projection priority,
+  touch calibration, audio routing and real media/GPS/OBD behaviour are unverified.
+- K2501 CAN, illumination, reverse, ignition and fuel signals are not implemented because no
+  public interface has been verified.
+- English-only resources.
+- No instrumentation or UI tests.
+- No OTA update channel; manual APK install only.
+- Release uses v2 APK signing only (v1/v3 false).
+
+### Security
+
+- No root, firmware or system-property changes.
+- Cleartext traffic disabled; only two Open-Meteo HTTPS endpoints.
+- No analytics, telemetry, accounts or trackers.
+- `RECORD_AUDIO` intentionally absent; voice input uses the system recognizer intent.
+- App data excluded from Android cloud backup.
+- `armeabi-v7a` ABI filter added as a guard for future native dependencies.
+
+## [0.1.0] — 2026-12-11
+
+- Initial scaffold: Gradle/AGP project, manifest HOME/LAUNCHER entry, base resources,
+  theme/settings/domain foundations and repository structure. Superseded by 1.0.0 before
+  any public release.

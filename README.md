@@ -1,52 +1,77 @@
 # VOLT
 
-**A premium automotive Android launcher for the Allwinner K2501 head unit (Android 10, API 29, armeabi-v7a).**
+**A premium automotive Android launcher for the Allwinner K2501 head unit.**
+Android 10 (API 29) · 1024 × 600 landscape · armeabi-v7a · `com.volt.launcher`
 
-VOLT is a native-Views cockpit launcher with a midnight EV design system, real media-session
-control, genuine connectivity and GPS status, navigation handoff, application drawer,
-theme studio, driving modes, screensaver, optional ELM327 OBD-II diagnostics, and local-only
-crash diagnostics.
+VOLT is a native-Views cockpit launcher built with Kotlin, XML layouts and custom Canvas
+components. It provides a Midnight EV design system, seven named themes plus a custom
+accent, real media-session control, genuine connectivity and GPS status, navigation
+handoff, an application drawer, driving modes, Focus, a safe in-app screensaver, settings,
+local backup/restore, and optional read-only ELM327 OBD-II diagnostics.
 
-> Status: under active development. Build and test evidence is recorded in
-> [`docs/STATUS.md`](docs/STATUS.md) and updated with each release.
+> **Status:** v1.0.0 is build- and test-verified on the build host. It has **not** yet been
+> installed on a physical K2501 head unit. Every claim in these documents is tagged with
+> its evidence level. See [`docs/STATUS.md`](docs/STATUS.md) and
+> [`docs/AUDIT.md`](docs/AUDIT.md).
 
 ## Highlights
 
-- 1024 × 600 landscape cockpit with left/right-hand-drive navigation rail.
-- Seven themes plus custom accent, manual/automatic day-night, live preview.
+- 1024 × 600 landscape cockpit with a left/right-hand-drive navigation rail.
+- Seven named themes plus a custom accent, automatic day/night, live recolouring.
 - Media centre built on `MediaSessionManager` with honest permission diagnostics.
-- Application drawer with search, sort, favourites, recents, pin/hide.
+- Application drawer with search, three sort modes, favourites, recents, pin and hide.
 - GPS speed, heading and trip distance — always labelled GPS, never CAN.
 - Connectivity centre using real framework state (Wi-Fi, Bluetooth audio, network, GPS).
-- Navigation handoff to installed map applications.
-- Driving modes, VOLT Focus, and a safe in-app screensaver.
-- JSON backup/restore with schema validation.
+- Navigation handoff via a `geo:` intent to a user-selected map application.
+- Driving modes (Park, Drive, Night, Passenger, Minimal), VOLT Focus and a screensaver.
+- JSON backup/restore with schema validation; crash logs stay local until exported.
 - Optional Bluetooth ELM327 OBD-II reader: supported-PID detection, read-only DTCs.
-- No root, no firmware changes, no fabricated telemetry.
+- No root, no firmware changes, no fabricated telemetry, no analytics.
 
-## Build
+## Quick start
 
 ```bash
-./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
-./gradlew :app:lintDebug
-./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:testDebugUnitTest      # 48 JVM unit tests
+./gradlew :app:lintDebug              # Android lint
+./gradlew :app:assembleRelease        # signed release APK
 ```
 
-Requires JDK 17+, Android SDK with platform 37.1, and build-tools 36. On Termux/arm64,
-set `android.aapt2FromMavenOverride` to a native aarch64 `aapt2`. See
+Requires JDK 17+, Android SDK platform 37.1 and build-tools 36. On Termux/aarch64, set
+`android.aapt2FromMavenOverride` to a native aarch64 `aapt2`. Full details are in
 [`BUILD_GUIDE.md`](BUILD_GUIDE.md).
 
-## Install
+Install the signed APK and choose **VOLT** as the HOME application. Keep the stock launcher
+installed. See [`INSTALLATION.md`](INSTALLATION.md) and [`ROLLBACK.md`](ROLLBACK.md).
 
-Install the signed APK, then choose **VOLT** as the HOME application. Keep the stock
-launcher installed. See [`INSTALL_AND_ROLLBACK.md`](INSTALL_AND_ROLLBACK.md).
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Packages, state flow, threading, integrations |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Midnight EV tokens, themes, components, RHD |
+| [K2501_INTEGRATION.md](K2501_INTEGRATION.md) | Evidence-gated vendor integration policy |
+| [HARDWARE_COMPATIBILITY.md](HARDWARE_COMPATIBILITY.md) | Device profile and known limits |
+| [BUILD_GUIDE.md](BUILD_GUIDE.md) | Toolchain, commands, signing, troubleshooting |
+| [INSTALLATION.md](INSTALLATION.md) | Install, HOME selection, first-run setup |
+| [ROLLBACK.md](ROLLBACK.md) | Return to the stock launcher safely |
+| [INSTALL_AND_ROLLBACK.md](INSTALL_AND_ROLLBACK.md) | One-page install/rollback sheet |
+| [TEST_PLAN.md](TEST_PLAN.md) | Automated and on-device test matrix |
+| [SECURITY.md](SECURITY.md) | Permissions, network use, data handling, signing |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [docs/STATUS.md](docs/STATUS.md) | Current verified build evidence |
+| [docs/AUDIT.md](docs/AUDIT.md) | Requirement-by-requirement audit |
+| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Implementation and verification checklist |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Milestones and remaining work |
+| [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) | Honest completion report |
 
 ## Safety and privacy
 
-VOLT never intercepts the reverse camera, calls, projection, or system dialogs. It does not
-upload telemetry. Crash logs stay local until the user exports them. Optional permissions
-are requested only when the related feature is used.
+VOLT is a normal launcher activity. It does not intercept the reverse camera, phone calls,
+screen projection, or system dialogs. It never changes firmware, partitions, or system
+properties. Optional permissions are requested only when the related feature is used.
+Weather uses Open-Meteo over HTTPS. Settings, trip data and cached weather stay on the
+device. No analytics or telemetry are uploaded.
 
 ## License
 

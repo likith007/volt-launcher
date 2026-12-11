@@ -136,6 +136,22 @@ object ThemeCatalog {
             error = 0xFFFF6E8B.toInt()
         )
 
+        ThemeId.AURORA -> VoltPalette(
+            id = theme, name = theme.label, isLight = false,
+            background = 0xFF06100D.toInt(),
+            surface = 0xFF0B1A16.toInt(),
+            surfaceElevated = 0xFF10261F.toInt(),
+            primary = 0xFF0E8F70.toInt(),
+            accent = 0xFF2EE6A8.toInt(),
+            cyan = 0xFF7FFFD4.toInt(),
+            text = 0xFFEFFFF9.toInt(),
+            textSecondary = 0xFF9FC4B8.toInt(),
+            divider = 0xFF1E3B32.toInt(),
+            success = 0xFF34D399.toInt(),
+            warning = 0xFFFBBF24.toInt(),
+            error = 0xFFFB7185.toInt()
+        )
+
         ThemeId.CUSTOM -> {
             val accent = customAccent
             base(ThemeId.MIDNIGHT_EV, customAccent).copy(
