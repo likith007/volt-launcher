@@ -168,11 +168,20 @@ class MediaRepository(
             runCatching { controller.registerCallback(controllerCallback) }
         }
 
-        val chosen = controllers[previousActivePackage]
-            ?: controllers.values.firstOrNull {
-                it.playbackState?.state == PlaybackState.STATE_PLAYING
-            }
-            ?: controllers.values.firstOrNull()
+        val preferred = settingsRepository.settings.value.preferredMediaPlayer
+        val chosenPackage = MediaSelectionPolicy.choose(
+            candidates = controllers.values.map { controller ->
+                val metadata = runCatching { controller.metadata }.getOrNull()
+                MediaCandidate(
+                    packageName = controller.packageName,
+                    playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING,
+                    hasMetadata = !MediaStateMapper.title(metadata).isBlank()
+                )
+            },
+            preferredPackage = preferred,
+            previousPackage = previousActivePackage
+        )
+        val chosen = chosenPackage?.let { controllers[it] }
 
         active = chosen
         if (chosen != null && pollingJob == null) {
@@ -205,8 +214,10 @@ class MediaRepository(
     private fun refreshState() {
         val controller = active
         if (controller == null) {
+            lastArtworkKey = ""
             _state.value = _state.value.copy(
                 permissionGranted = hasNotificationAccess(),
+                artwork = null,
                 sessions = controllers.map {
                     MediaSessionInfo(it.key, labelFor(it.key), it.key == active?.packageName)
                 },
@@ -244,6 +255,9 @@ class MediaRepository(
             if (cached != null) {
                 _state.value = _state.value.copy(artwork = cached)
             } else {
+                // Never keep the previous track's cover on screen while the new
+                // metadata has no artwork or its artwork is still loading.
+                _state.value = _state.value.copy(artwork = null)
                 loadArtwork(controller, metadata, key)
             }
         }

@@ -39,7 +39,7 @@ LAUNCHER.
 
 | Data | Storage | Leaves the device? |
 | --- | --- | --- |
-| Settings, theme, dock, hidden apps | `SharedPreferences` (`volt_settings`), app-private | No |
+| Settings, theme, dock, widget order, preferred player, hidden apps | `SharedPreferences` (`volt_settings`), app-private | No |
 | Trip distance/time | `SharedPreferences` | No |
 | Cached weather JSON | `SharedPreferences` | No |
 | Media metadata and artwork | Memory cache only | No |
@@ -80,7 +80,7 @@ or personal data is transmitted. This is an accepted trade-off for a no-key publ
   published with each release.
 - The debug keystore is standard and must never be used for a distributed build.
 
-Recorded certificate SHA-256 for v1.0.0:
+Recorded certificate SHA-256 for v1.0.0 and v1.1.0 (same key):
 
 ```
 65:E8:7C:69:ED:34:05:D4:6C:D5:63:6B:7C:1C:8A:CA:D7:C6:32:88:74:81:FF:0F:08:F9:8A:A1:03:D1:F8:93

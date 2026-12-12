@@ -3,8 +3,8 @@
 ## Purpose
 
 This plan records how VOLT was built, what remains, and the evidence required before any
-unverified claim becomes a supported one. Milestones 0–8 are complete. Milestone 9 is the
-only remaining phase.
+unverified claim becomes a supported one. Milestones 0–8 and 10 are complete. Milestone 9,
+physical K2501 validation, is the only remaining phase.
 
 ## Milestones
 
@@ -17,9 +17,10 @@ only remaining phase.
 | 4 | Canvas components and widgets | **Complete** | Clock, gauge, compass, strip, rail, panel, dock, mini bar |
 | 5 | Cockpit shell and six screens | **Complete** | Dashboard, Media, Navigation, Apps, Vehicle, Settings |
 | 6 | Integration polish and honest states | **Complete** | Permissions, caching, errors, read-only OBD, K2501 gate |
-| 7 | Tests, lint, build verification | **Complete** | 48 tests, 0 lint errors, four tasks pass |
-| 8 | Signing, release artifact, documentation, publication | **Complete** | v1.0.0 signed and documented |
+| 7 | Tests, lint, build verification | **Complete** | 70 tests, 0 lint errors, four tasks pass |
+| 8 | Signing, release artifact, documentation, publication | **Complete** | v1.0.0 and v1.1.0 signed, documented and published |
 | 9 | Physical K2501 validation | **Not started** | Requires hardware |
+| 10 | v1.1.0 reliability and customisation | **Complete** | GPS/media freshness, bounded OBD reconnect, widget/dock/theme UI, 70 tests |
 
 ## Milestone 9 — device validation
 
@@ -39,7 +40,7 @@ only remaining phase.
    Focus, screensaver, minimal mode.
 4. Record screen photos and `logcat` for any failure.
 5. Measure memory and stability over a 30-minute and a 12-hour idle session.
-6. Decide: ship v1.0.1 fixes, or promote v1.0.0 to device-verified.
+6. Decide: ship a v1.1.x fix, or promote v1.1.0 to device-verified.
 
 ### Exit criteria
 
@@ -72,7 +73,6 @@ packages. See [`K2501_INTEGRATION.md`](../K2501_INTEGRATION.md).
 | Instrumentation/UI tests | Catch regressions the JVM tests cannot | Emulator or device |
 | Screenshot baseline | Protect the 1024 × 600 layout | Device/emulator |
 | Reduce lint warnings | Quality | Careful, per-rule fixes |
-| Widget reordering UI | The model already stores order | Design review |
 | Richer connectivity | If vendor firmware exposes it | Public API evidence |
 | K2501 vendor signals | Genuine vehicle data | Evidence bundle above |
 | Localisation | Non-English users | Translation review |
@@ -98,13 +98,18 @@ packages. See [`K2501_INTEGRATION.md`](../K2501_INTEGRATION.md).
 | 2026-12-11 | Evidence-gated K2501 integration | Honesty and safety over apparent completeness |
 | 2026-12-11 | Remove `RECORD_AUDIO` | System recognizer does not need it |
 | 2026-12-11 | Debug-only mock telemetry, stripped from backups | Developer testing without release risk |
+| 2026-12-12 | Arrow-based widget reordering instead of drag-and-drop | Reliable in a moving vehicle and on poor touch panels |
+| 2026-12-12 | Drop stale GPS speed/heading after 15 s | Never present an old value as live |
+| 2026-12-12 | Bound OBD reconnect to two attempts | Prevent an infinite retry loop; surface a real error |
+| 2026-12-12 | Explicit preferred media player | Multi-session selection becomes predictable |
+| 2026-12-12 | WCAG contrast preview, not automatic palette rewriting | Warn the user without overriding a deliberate custom accent |
 
 ## Definition of done for the current release
 
 - [x] Source complete for all stated features.
 - [x] Four Gradle tasks pass.
-- [x] 48 unit tests pass; lint 0 errors.
-- [x] Signed APK, identity/ABI/SHA-256 verified.
+- [x] 70 unit tests pass; lint 0 errors.
+- [x] Signed APK (v1.1.0), identity/ABI/SHA-256 verified.
 - [x] Documentation and honest completion report.
 - [x] Public repository and MIT license.
 - [ ] Physical device validation (Milestone 9).

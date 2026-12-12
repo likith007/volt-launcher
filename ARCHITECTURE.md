@@ -24,19 +24,19 @@ com.volt.launcher
 ├── connectivity/                Wi-Fi, Bluetooth, network and GPS framework state
 ├── core/
 │   ├── common/                  Signal, Capability, drawing and formatting helpers
-│   ├── config/                  Settings model, JSON codec, persistence, backup codec
+│   ├── config/                  Settings model, JSON codec, persistence, layout policy
 │   ├── diagnostics/             Local crash logging and diagnostics collection
 │   └── navigation/              Destination enum for the six main screens
 ├── dashboard/                   Open-Meteo client, parser and weather state
 ├── data/                        Manual dependency container
 ├── design/
 │   ├── components/              ClockView, SpeedGaugeView, CompassView, UiKit
-│   └── theme/                   Palette catalogue, resolver and XML recolouring
-├── integration/obd/             ELM327 parser, Bluetooth SPP client and repository
-├── media/                       Notification listener, MediaSessionManager bridge
+│   └── theme/                   Palette catalogue, resolver, XML recolouring, contrast
+├── integration/obd/             ELM327 parser, SPP client, repository and reconnect policy
+├── media/                       Notification listener, session selection policy, bridge
 ├── settings/                    Voice command parser
-├── ui/                          Screen base class and the six screens
-├── vehicle/                     GPS trip tracker and vehicle-provider registry
+├── ui/                          Screen base class, six screens and ScreensaverController
+├── vehicle/                     GPS trip tracker, freshness policy, vehicle-provider registry
 └── widgets/                     Quick strip, rail, dock, cards, mini bar, screensaver
 ```
 
@@ -56,6 +56,13 @@ com.volt.launcher
 Repositories expose immutable state through `StateFlow`. `MainActivity` collects each flow
 in its own `CoroutineScope` (`appScope`, main dispatcher) and pushes the newest snapshot to
 the shell widgets and the active screen. Repositories do blocking work on `Dispatchers.IO`.
+
+Decision logic that must be deterministic is extracted into small pure objects so it can be
+unit-tested without Android: `DashboardLayoutPolicy` (widget order/visibility),
+`GpsFreshness` (speed/heading plausibility and staleness), `MediaSelectionPolicy` (which
+session is active), `ObdConnectionPolicy` (busy states, reconnect bounds, value freshness)
+and `ColorContrast` (WCAG ratios). The screensaver timer and visibility live in
+`ScreensaverController` rather than in the activity.
 
 `MainActivity.appScope` is cancelled in `onDestroy`. It is intentionally not a
 `lifecycleScope` inside `repeatOnLifecycle` because the shell must keep its state while
@@ -100,6 +107,11 @@ FrameLayout root
 └── ScreensaverView                   safe in-app clock overlay
 ```
 
+The information panel rebuilds its child order from `widgetOrder`, and the dashboard swaps
+the navigation and quick-action cards when their stored order changes. Both use simple
+up/down controls in Settings rather than drag-and-drop, which is unreliable in a moving
+vehicle and hard to operate with a poorly calibrated touch panel.
+
 `applyRhdLayout()` re-attaches the rail, content and information panel in the requested
 order. `applyShellMode()` hides the information panel for Focus/Drive/MINIMAL, hides the
 whole shell for MINIMAL, and hides the panel when the user has hidden every panel widget.
@@ -110,9 +122,13 @@ whole shell for MINIMAL, and hides the panel when the user has hidden every pane
 schema number. `sanitized()` repairs malformed data:
 
 - unknown widget ids are removed and missing ids appended;
+- widget order is normalised to the known set with duplicates removed;
 - duplicate dock and recent entries are removed;
 - empty widget visibility falls back to all widgets;
 - the screensaver timeout is clamped to 30–1800 seconds.
+
+`preferredMediaPlayer` is optional (`null` means automatic). `obdAutoReconnect` is a boolean
+that only bounds retries; it never enables a connection without a configured adapter.
 
 `BackupCodec` wraps the same settings JSON with `format = "volt-backup"`, a schema number,
 `appVersion` and `exportedAt`. Debug-only mock telemetry is stripped from backups.
@@ -130,14 +146,20 @@ gateway for `MediaSessionManager`. The service does not display notification con
 `MediaRepository` finds active sessions, registers callbacks, polls playback position while
 playing, decodes artwork off the main thread, and maps transport capabilities honestly.
 Commands that the active session does not advertise return a visible message instead of
-pretending to work.
+pretending to work. Session choice is deterministic (`MediaSelectionPolicy`): the user's
+preferred player, then the previous active session, then a genuinely playing session with
+metadata, then the first candidate. Artwork is cleared as soon as the track or session
+changes so a previous cover can never be mistaken for the current track.
 
 ### GPS
 
 `LocationRepository` requests `GPS_PROVIDER` at 1 Hz. Speed is accepted only when the fix
-has a valid speed, a plausible range and reasonable accuracy. `TripTracker` uses the
-haversine distance and rejects inaccurate fixes, sub-second segments, tiny movements and
-physically implausible jumps. A GPS speed of zero is never interpreted as “parked”.
+has a valid speed, a plausible range and reasonable accuracy. `GpsFreshness` drops speed or
+heading when the fix is older than 15 s, accuracy is worse than 40 m, or the values are
+non-finite/out of range. A timer clears live values if no fresh fix arrives, so the UI can
+show “GPS stale” instead of an old speed. `TripTracker` uses the haversine distance and
+rejects inaccurate fixes, sub-second segments, tiny movements and physically implausible
+jumps. A GPS speed of zero is never interpreted as “parked”.
 
 ### Weather
 
@@ -151,7 +173,10 @@ configured a weather location.
 `Elm327Client` opens a Bluetooth SPP socket, runs AT initialisation, reads supported PIDs,
 polls a fixed list of read-only PIDs and can request stored DTCs with `03`. It never sends a
 clear-codes command. A missing adapter, unsupported PID or “NO DATA” response is reported
-as an error, not as zero.
+as an error, not as zero. `ObdRepository` exposes explicit `INITIALIZING`, `DISCOVERING_PIDS`
+and `RECONNECTING` states, serialises socket I/O behind a mutex, closes a stalled connect
+after a 25 s watchdog, timestamps values so stale readings are hidden, and retries at most
+twice (2 s, then 4 s) when the user has enabled automatic reconnect.
 
 ### Vehicle provider
 
@@ -165,7 +190,9 @@ never enables a vendor signal. See [`K2501_INTEGRATION.md`](K2501_INTEGRATION.md
 
 - Main thread: views, StateFlow collection, dialogs, settings mutations.
 - IO dispatcher: app discovery and icon decode, media artwork, weather HTTP, OBD socket.
-- GPS callbacks arrive on the main looper.
+- GPS callbacks arrive on the main looper; stale-expiry timers run on the main dispatcher.
+- OBD socket reads/writes are serialised by a per-repository mutex; the watchdog cancels a
+  stalled connect instead of blocking forever.
 - Shared settings writes are guarded by a lock and written with `SharedPreferences.apply()`.
 - UI lists are rebuilt only from the latest state snapshot; no background thread touches views.
 

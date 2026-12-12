@@ -21,6 +21,7 @@ import com.volt.launcher.data.AppContainer
 import com.volt.launcher.design.components.CompassView
 import com.volt.launcher.design.components.SpeedGaugeView
 import com.volt.launcher.design.theme.VoltPalette
+import com.volt.launcher.integration.obd.ObdConnectionPolicy
 import com.volt.launcher.integration.obd.ObdPid
 import com.volt.launcher.integration.obd.ObdState
 import com.volt.launcher.integration.obd.ObdStatus
@@ -145,6 +146,7 @@ class VehicleScreen(
         fixStatus.text = when {
             !state.permissionGranted -> "Location permission is required for GPS speed and heading"
             !state.providerEnabled -> "GPS is disabled in system settings"
+            state.fixStale -> "GPS fix is stale — live speed and heading are hidden"
             state.hasFix -> "GPS fix acquired"
             else -> "Waiting for a GPS fix"
         }
@@ -318,6 +320,10 @@ class VehicleScreen(
             text = when (obd.status) {
                 ObdStatus.DISCONNECTED -> "Not connected"
                 ObdStatus.CONNECTING -> "Connecting…"
+                ObdStatus.INITIALIZING -> "Initialising adapter…"
+                ObdStatus.DISCOVERING_PIDS -> "Discovering supported PIDs…"
+                ObdStatus.RECONNECTING ->
+                    "Reconnecting (${obd.reconnectAttempt}/${ObdConnectionPolicy.MAX_AUTO_RECONNECTS})…"
                 ObdStatus.CONNECTED -> "Connected" + if (obd.deviceName.isNotBlank()) " · ${obd.deviceName}" else ""
                 ObdStatus.ERROR -> "Error"
             }
@@ -326,6 +332,7 @@ class VehicleScreen(
                 when (obd.status) {
                     ObdStatus.CONNECTED -> palette.success
                     ObdStatus.ERROR -> palette.error
+                    ObdStatus.RECONNECTING -> palette.warning
                     else -> palette.text
                 }
             )
@@ -346,7 +353,10 @@ class VehicleScreen(
             }
         }
         if (obd.status == ObdStatus.CONNECTED) {
-            val values = obd.values
+            val fresh = ObdConnectionPolicy.isValueFresh(
+                obd.lastValueAtMillis, System.currentTimeMillis()
+            )
+            val values = if (fresh) obd.values else emptyMap()
             ObdPid.entries.forEach { pid ->
                 val value = values[pid.name] ?: return@forEach
                 addKeyValue(
@@ -355,8 +365,13 @@ class VehicleScreen(
                     palette
                 )
             }
-            if (values.isEmpty()) {
-                obdCard.addView(small("Adapter connected, but no supported vehicle PIDs have returned data yet.", palette))
+            when {
+                obd.values.isNotEmpty() && !fresh -> obdCard.addView(
+                    small("The last live values are stale and are hidden until the adapter responds again.", palette)
+                )
+                values.isEmpty() -> obdCard.addView(
+                    small("Adapter connected, but no supported vehicle PIDs have returned data yet.", palette)
+                )
             }
         }
 

@@ -46,6 +46,7 @@ import com.volt.launcher.media.MediaUiState
 import com.volt.launcher.settings.VoiceCommand
 import com.volt.launcher.settings.VoiceCommandParser
 import com.volt.launcher.ui.Screen
+import com.volt.launcher.ui.ScreensaverController
 import com.volt.launcher.ui.screens.AppsScreen
 import com.volt.launcher.ui.screens.DashboardScreen
 import com.volt.launcher.ui.screens.MediaScreen
@@ -86,6 +87,7 @@ class MainActivity : Activity() {
     private lateinit var miniBar: MiniBarView
     private lateinit var minimalView: MinimalScreenView
     private lateinit var screensaverView: ScreensaverView
+    private lateinit var screensaverController: ScreensaverController
     private lateinit var shellRoot: View
     private lateinit var root: View
 
@@ -104,11 +106,9 @@ class MainActivity : Activity() {
     private var lastObd: ObdState = ObdState()
     private var lastApps: List<InstalledApp> = emptyList()
 
-    private var screensaverVisible = false
     private var lastRhd = false
     private val handler = Handler(Looper.getMainLooper())
 
-    private val screensaverRunnable = Runnable { startScreensaver() }
     private val themeCheckRunnable = object : Runnable {
         override fun run() {
             if (lastSettings.appearanceMode == AppearanceMode.AUTO ||
@@ -127,6 +127,10 @@ class MainActivity : Activity() {
         lastSettings = container.settingsRepository.settings.value
         setContentView(R.layout.activity_main)
         bindViews()
+        screensaverController = ScreensaverController(
+            view = screensaverView,
+            clearFocus = { currentFocus?.clearFocus() }
+        )
         configureWidgets()
         applyImmersiveMode()
 
@@ -137,6 +141,7 @@ class MainActivity : Activity() {
         lastObd = container.obdRepository.state.value
         lastApps = container.applicationsRepository.apps.value
         lastRhd = lastSettings.rhd
+        screensaverController.bind(lastSettings, lastMedia)
 
         applyRhdLayout()
         applyTheme()
@@ -306,7 +311,8 @@ class MainActivity : Activity() {
         renderMiniBar()
         renderDock()
         currentScreen?.onSettings(settings)
-        resetScreensaverTimer()
+        screensaverController.bind(lastSettings, lastMedia)
+        screensaverController.resetTimer()
     }
 
     private fun applyTheme() {
@@ -452,7 +458,7 @@ class MainActivity : Activity() {
         navRail.setSelected(target)
         ThemeApplier.recolorText(screen.root, palette)
         renderMiniBar()
-        resetScreensaverTimer()
+        screensaverController.resetTimer()
         if (persist) {
             container.settingsRepository.update {
                 it.copy(lastScreen = target.name.lowercase(Locale.US))
@@ -570,39 +576,23 @@ class MainActivity : Activity() {
     }
 
     fun startScreensaver() {
-        if (screensaverVisible || lastSettings.drivingMode == DrivingMode.MINIMAL) return
-        if (currentScreen?.root?.findFocus() != null) {
-            currentFocus?.clearFocus()
-        }
-        screensaverVisible = true
-        screensaverView.bind(lastMedia)
-        screensaverView.setReduceMotion(lastSettings.reduceMotion)
-        screensaverView.visibility = View.VISIBLE
-        screensaverView.bringToFront()
-        screensaverView.start()
-        handler.removeCallbacks(screensaverRunnable)
+        screensaverController.bind(lastSettings, lastMedia)
+        screensaverController.start()
     }
 
     private fun stopScreensaver() {
-        screensaverVisible = false
-        screensaverView.stop()
-        screensaverView.visibility = View.GONE
-        resetScreensaverTimer()
+        screensaverController.stop()
     }
 
     private fun resetScreensaverTimer() {
-        handler.removeCallbacks(screensaverRunnable)
-        if (!lastSettings.screensaverEnabled || screensaverVisible) return
-        if (lastSettings.drivingMode == DrivingMode.MINIMAL) return
-        handler.postDelayed(
-            screensaverRunnable,
-            lastSettings.screensaverTimeoutSec * 1000L
-        )
+        screensaverController.bind(lastSettings, lastMedia)
+        screensaverController.resetTimer()
     }
 
     override fun onUserInteraction() {
         super.onUserInteraction()
-        if (screensaverVisible) stopScreensaver() else resetScreensaverTimer()
+        screensaverController.bind(lastSettings, lastMedia)
+        screensaverController.onUserInteraction()
     }
 
     fun mediaPlayPause() {
@@ -859,7 +849,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(themeCheckRunnable)
         container.locationRepository.stop()
         container.mediaRepository.stop()
-        handler.removeCallbacks(screensaverRunnable)
+        screensaverController.onStop()
     }
 
     override fun onResume() {
@@ -874,6 +864,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         appScope.cancel()
+        screensaverController.onDestroy()
         handler.removeCallbacksAndMessages(null)
         container.locationRepository.stop()
         container.mediaRepository.stop()
@@ -888,7 +879,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Required for API 29 automotive back behaviour")
     override fun onBackPressed() {
-        if (screensaverVisible) {
+        if (screensaverController.isVisible) {
             stopScreensaver()
             return
         }

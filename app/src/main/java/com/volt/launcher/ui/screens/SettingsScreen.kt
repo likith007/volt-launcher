@@ -21,11 +21,14 @@ import com.volt.launcher.core.common.withAlpha
 import com.volt.launcher.core.config.AppSettings
 import com.volt.launcher.core.config.AppSort
 import com.volt.launcher.core.config.AppearanceMode
+import com.volt.launcher.core.config.DashboardLayoutPolicy
 import com.volt.launcher.core.config.DrivingMode
 import com.volt.launcher.core.config.ThemeId
 import com.volt.launcher.core.config.WidgetId
 import com.volt.launcher.core.diagnostics.CrashLogger
 import com.volt.launcher.data.AppContainer
+import com.volt.launcher.design.components.iconButton
+import com.volt.launcher.design.theme.ColorContrast
 import com.volt.launcher.design.theme.VoltPalette
 import com.volt.launcher.ui.Screen
 import kotlinx.coroutines.launch
@@ -81,6 +84,9 @@ class SettingsScreen(
             }
         }
         accentRow(palette)
+        action("Theme preview", "Preview the palette and run a WCAG contrast check") {
+            showThemePreview()
+        }
         toggleRow(
             "Focus mode",
             "Hide the information panel and reduce distractions",
@@ -118,14 +124,22 @@ class SettingsScreen(
             "Saved locally; used by the navigation home button",
             settings.homeDestination.ifBlank { "Not set" }
         ) { editHomeDestination() }
+        row(
+            "Preferred media player",
+            "Wins when several media sessions are active",
+            preferredMediaLabel()
+        ) { choosePreferredMediaPlayer() }
+        action("Edit dock shortcuts", "Choose up to five applications for the dashboard dock") {
+            editDockShortcuts()
+        }
 
         section("Dashboard widgets")
-        WidgetId.all.forEach { id ->
-            toggleRow(
-                WidgetId.labels[id] ?: id,
-                if (id in settings.widgetVisibility) "Visible" else "Hidden",
-                id in settings.widgetVisibility
-            ) { enabled -> setWidgetVisible(id, enabled) }
+        info(
+            "Order",
+            "Use the arrows to move a widget. Unknown or missing entries are repaired automatically."
+        )
+        settings.widgetOrder.forEachIndexed { index, id ->
+            widgetRow(id, index)
         }
 
         section("Display and screensaver")
@@ -175,6 +189,11 @@ class SettingsScreen(
                 settings.obdDeviceAddress.ifBlank { "Not configured" }
             }
         ) { chooseObdDevice() }
+        toggleRow(
+            "Automatic reconnect",
+            "Retry up to twice with a bounded backoff after a dropped adapter",
+            settings.obdAutoReconnect
+        ) { enabled -> host.updateSettings { it.copy(obdAutoReconnect = enabled) } }
         action("Diagnostics", "Genuine capability, permission and state report") {
             host.showDiagnostics()
         }
@@ -471,6 +490,13 @@ class SettingsScreen(
                 }
                 setOnClickListener {
                     host.updateSettings { it.copy(themeId = ThemeId.CUSTOM, customAccent = color) }
+                    val ratio = ColorContrast.ratio(color, host.currentPalette().background)
+                    if (!ColorContrast.isReadable(color, host.currentPalette().background)) {
+                        host.toast(
+                            "Accent contrast ${ColorContrast.format(ratio)} — below 4.5:1. " +
+                                "Theme preview can check other palettes."
+                        )
+                    }
                 }
             })
         }
@@ -654,13 +680,167 @@ class SettingsScreen(
 
     private fun setWidgetVisible(id: String, visible: Boolean) {
         host.updateSettings { current ->
-            val next = if (visible) {
-                current.widgetVisibility + id
-            } else {
-                current.widgetVisibility - id
-            }
+            val next = DashboardLayoutPolicy.setVisible(
+                current.widgetVisibility, current.widgetOrder, id, visible
+            )
             current.copy(widgetVisibility = next)
         }
+    }
+
+    private fun widgetRow(id: String, index: Int) {
+        val palette = host.currentPalette()
+        val label = WidgetId.labels[id] ?: id
+        val visible = id in settings.widgetVisibility
+        val row = row(label, if (visible) "Visible" else "Hidden")
+        val canMoveUp = index > 0
+        val canMoveDown = index < settings.widgetOrder.lastIndex
+        row.addView(host.iconButton(R.drawable.ic_arrow_up, "Move $label up", 34f).apply {
+            imageTintList = ColorStateList.valueOf(if (canMoveUp) palette.cyan else palette.divider)
+            alpha = if (canMoveUp) 1f else 0.35f
+            isEnabled = canMoveUp
+            setOnClickListener { moveWidget(id, -1) }
+        })
+        row.addView(host.iconButton(R.drawable.ic_arrow_down, "Move $label down", 34f).apply {
+            imageTintList = ColorStateList.valueOf(if (canMoveDown) palette.cyan else palette.divider)
+            alpha = if (canMoveDown) 1f else 0.35f
+            isEnabled = canMoveDown
+            setOnClickListener { moveWidget(id, 1) }
+        })
+        row.addView(Switch(host).apply {
+            isChecked = visible
+            contentDescription = label
+            thumbTintList = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(palette.accent, palette.textSecondary)
+            )
+            trackTintList = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(palette.accent.withAlpha(110), palette.divider)
+            )
+            setOnCheckedChangeListener { _, value -> setWidgetVisible(id, value) }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginStart = host.dpInt(4f) })
+    }
+
+    private fun moveWidget(id: String, delta: Int) {
+        host.updateSettings { current ->
+            current.copy(
+                widgetOrder = DashboardLayoutPolicy.move(current.widgetOrder, id, delta)
+            )
+        }
+    }
+
+    private fun preferredMediaLabel(): String {
+        val packageName = settings.preferredMediaPlayer ?: return "Automatic"
+        return container.applicationsRepository.apps.value
+            .firstOrNull { it.packageName == packageName }?.label ?: packageName
+    }
+
+    private fun choosePreferredMediaPlayer() {
+        val apps = container.applicationsRepository.apps.value
+        val sessions = container.mediaRepository.state.value.sessions
+        val packageNames = (
+            sessions.map { it.packageName } +
+                apps.filter { it.category == "Media" }.map { it.packageName }
+            ).distinct()
+        if (packageNames.isEmpty()) {
+            host.toast("No media applications or active sessions found")
+            return
+        }
+        val labelsByName = apps.associate { it.packageName to it.label } +
+            sessions.associate { it.packageName to it.label }
+        val labels = packageNames.map { packageName ->
+            val name = labelsByName[packageName] ?: packageName
+            if (packageName == settings.preferredMediaPlayer) "✓  $name" else name
+        }
+        AlertDialog.Builder(host, R.style.Theme_Volt_Dialog)
+            .setTitle("Preferred media player")
+            .setItems(labels.toTypedArray()) { _, index ->
+                val packageName = packageNames[index]
+                host.updateSettings { it.copy(preferredMediaPlayer = packageName) }
+                container.mediaRepository.refresh()
+                host.toast("Preferred media player set")
+            }
+            .setNeutralButton("Automatic") { _, _ ->
+                host.updateSettings { it.copy(preferredMediaPlayer = null) }
+                container.mediaRepository.refresh()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun editDockShortcuts() {
+        val apps = container.applicationsRepository.apps.value
+            .sortedBy { it.label.lowercase(Locale.US) }
+        if (apps.isEmpty()) {
+            host.toast("No installed applications available")
+            return
+        }
+        val checked = BooleanArray(apps.size) { apps[it].packageName in settings.dock }
+        AlertDialog.Builder(host, R.style.Theme_Volt_Dialog)
+            .setTitle("Dock shortcuts (max 5)")
+            .setMultiChoiceItems(apps.map { it.label }.toTypedArray(), checked) { _, index, value ->
+                checked[index] = value
+            }
+            .setPositiveButton(R.string.save) { _, _ ->
+                val selected = apps.filterIndexed { index, _ -> checked[index] }
+                    .map { it.packageName }
+                    .take(5)
+                host.updateSettings { it.copy(dock = selected) }
+                host.toast(
+                    if (selected.isEmpty()) "Dock cleared" else "${selected.size} dock shortcut(s) saved"
+                )
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showThemePreview() {
+        val palette = host.currentPalette()
+        val rows = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(host.dpInt(18f), host.dpInt(10f), host.dpInt(18f), host.dpInt(10f))
+        }
+        fun addPreview(label: String, foreground: Int, background: Int) {
+            val ratio = ColorContrast.ratio(foreground, background)
+            val readable = ColorContrast.isReadable(foreground, background)
+            val line = LinearLayout(host).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = host.dpInt(36f)
+            }
+            line.addView(View(host).apply {
+                setBackground(GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = host.dpInt(4f).toFloat()
+                    setColor(foreground)
+                    setStroke(host.dpInt(1f), palette.divider)
+                })
+                layoutParams = LinearLayout.LayoutParams(host.dpInt(18f), host.dpInt(18f))
+            })
+            line.addView(TextView(host).apply {
+                text = "$label · ${ColorContrast.format(ratio)} · " +
+                    if (readable) "readable" else "LOW CONTRAST"
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTextColor(if (readable) palette.success else palette.error)
+                setPadding(host.dpInt(10f), 0, 0, 0)
+            })
+            rows.addView(line)
+        }
+        addPreview("Text", palette.text, palette.background)
+        addPreview("Secondary text", palette.textSecondary, palette.background)
+        addPreview("Accent", palette.accent, palette.background)
+        addPreview("Cyan", palette.cyan, palette.background)
+        addPreview("Text on surface", palette.text, palette.surface)
+        addPreview("Accent on surface", palette.accent, palette.surface)
+        AlertDialog.Builder(host, R.style.Theme_Volt_Dialog)
+            .setTitle("Theme preview · ${palette.name}")
+            .setView(rows)
+            .setMessage("WCAG 2.1 AA needs 4.5:1 for normal text. Decorative colours are exempt.")
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     private fun preferredNavLabel(): String {

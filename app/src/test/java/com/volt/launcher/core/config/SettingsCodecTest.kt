@@ -23,6 +23,7 @@ class SettingsCodecTest {
             favorites = setOf("com.a"),
             hiddenApps = setOf("com.hidden"),
             preferredNav = "com.google.android.apps.maps",
+            preferredMediaPlayer = "com.spotify.music",
             homeDestination = "12 Example Street",
             metricUnits = false,
             weatherCity = "Bengaluru",
@@ -34,6 +35,7 @@ class SettingsCodecTest {
             recents = listOf("com.a", "com.b"),
             obdDeviceAddress = "AA:BB:CC:DD:EE:FF",
             obdDeviceName = "OBDII",
+            obdAutoReconnect = false,
             lastTripKm = 12.5,
             lastTripSeconds = 600,
             lastTripStartedAt = 123456L
@@ -53,6 +55,7 @@ class SettingsCodecTest {
         assertEquals(setOf("com.a"), restored.favorites)
         assertEquals(setOf("com.hidden"), restored.hiddenApps)
         assertEquals("com.google.android.apps.maps", restored.preferredNav)
+        assertEquals("com.spotify.music", restored.preferredMediaPlayer)
         assertEquals("12 Example Street", restored.homeDestination)
         assertFalse(restored.metricUnits)
         assertEquals("Bengaluru", restored.weatherCity)
@@ -62,6 +65,7 @@ class SettingsCodecTest {
         assertEquals(4, restored.launchCounts["com.a"])
         assertEquals(listOf("com.a", "com.b"), restored.recents)
         assertEquals("AA:BB:CC:DD:EE:FF", restored.obdDeviceAddress)
+        assertFalse(restored.obdAutoReconnect)
         assertEquals(12.5, restored.lastTripKm, 0.0001)
         assertEquals(600L, restored.lastTripSeconds)
         assertEquals(123456L, restored.lastTripStartedAt)

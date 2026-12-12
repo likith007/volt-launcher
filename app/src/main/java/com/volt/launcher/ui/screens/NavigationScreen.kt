@@ -138,6 +138,8 @@ class NavigationScreen(
                 "Location permission is not granted. Handoff still works, but the current position is unavailable."
             !state.providerEnabled ->
                 "GPS is disabled in system settings. Handoff still works."
+            state.fixStale ->
+                "GPS fix is stale. Live speed and heading are hidden."
             state.hasFix -> buildString {
                 append("Current GPS fix")
                 state.latitude?.let { lat ->

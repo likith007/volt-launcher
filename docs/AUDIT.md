@@ -1,6 +1,6 @@
 # Requirements Audit
 
-This is a requirement-by-requirement audit of VOLT v1.0.0 against the stated goals. It
+This is a requirement-by-requirement audit of VOLT v1.1.0 against the stated goals. It
 records what is implemented, what is verified by command output, and what remains unverified.
 
 ## Status legend
@@ -18,10 +18,10 @@ records what is implemented, what is verified by command output, and what remain
 | Requirement | Status | Evidence / notes |
 | --- | --- | --- |
 | Buildable Android launcher | **Verified** | `assembleDebug` and `assembleRelease` pass |
-| Tested app | **Partial** | 48 JVM tests pass; no instrumentation or device tests |
+| Tested app | **Partial** | 70 JVM tests pass; no instrumentation or device tests |
 | Installable APK | **Partial** | Signed, valid APK; no physical install performed |
 | Package `com.volt.launcher` | **Verified** | `aapt dump badging` |
-| Kotlin + native Views/XML | **Verified** | 46 Kotlin files, 12 XML layouts; no Compose/Flutter/RN |
+| Kotlin + native Views/XML | **Verified** | 52 Kotlin files, 12 XML layouts; no Compose/Flutter/RN |
 | ViewBinding enabled | **Verified** | `buildFeatures { viewBinding = true }` |
 | Custom Canvas UI | **Verified** | `ClockView`, `SpeedGaugeView`, `CompassView` |
 | MVVM / repository structure | **Verified** | `AppContainer` repositories + screen classes |
@@ -53,6 +53,9 @@ records what is implemented, what is verified by command output, and what remain
 | Focus mode | **Designed** | Hides information panel; media and controls remain |
 | Screensaver | **Designed** | In-app clock/media overlay, drift, tap to dismiss, Reduce Motion |
 | Settings | **Designed** | Appearance, layout, widgets, permissions, weather, OBD, backup, diagnostics |
+| Dashboard customisation | **Designed** | Widget order via up/down arrows, dock editor, card order |
+| Theme contrast check | **Designed** | `ColorContrast` (unit-tested) + theme preview |
+| Preferred media player | **Designed** | Setting + deterministic `MediaSelectionPolicy` (unit-tested) |
 | Backup / restore | **Verified** | `BackupCodec` tests: export, schema, rejection, mock stripping |
 
 ## 3. Data integrity
@@ -61,6 +64,9 @@ records what is implemented, what is verified by command output, and what remain
 | --- | --- | --- |
 | No fabricated telemetry | **Verified** | Unsupported signals return `Signal.Unavailable`; gauge draws `--` |
 | GPS labelled honestly | **Verified in code** | UI labels “GPS SPEED”; no CAN/ECU claim |
+| Stale GPS data hidden | **Verified in code** | `GpsFreshness` tests; >15 s fix or >40 m accuracy drops speed/heading |
+| Stale media artwork cleared | **Verified in code** | Artwork reset on track/session change; ≤256 px decode |
+| Stale OBD values hidden | **Verified in code** | `ObdConnectionPolicy.isValueFresh`; 12 s max age |
 | No fake switches | **Verified** | Brightness opens real system settings; unsupported OBD/actions report errors |
 | Missing permissions explained | **Designed** | Explicit permission states in media/GPS/OBD UI |
 | Cached/offline weather labelled | **Verified in code** | `isCached` / stale state |
@@ -91,15 +97,15 @@ documented rather than hidden.
 | Requirement | Status | Evidence / notes |
 | --- | --- | --- |
 | `assembleDebug` | **Verified** | Pass |
-| `testDebugUnitTest` | **Verified** | 48 / 48 pass |
-| `lintDebug` | **Verified** | 0 errors, 220 warnings |
+| `testDebugUnitTest` | **Verified** | 70 / 70 pass |
+| `lintDebug` | **Verified** | 0 errors, 222 warnings |
 | `assembleRelease` | **Verified** | Pass |
 | Signed release | **Verified** | APK Signature Scheme v2, RSA 4096 |
 | APK identity verified | **Verified** | `aapt` package, SDK, label |
 | ABI verified | **Verified** | No native libs; `armeabi-v7a` filter configured |
 | SHA-256 recorded | **Verified** | Release/debug hashes in `docs/STATUS.md` |
 | Release keystore excluded from Git | **Verified** | `keys/` and `keystore.properties` gitignored |
-| Versioned release | **Verified** | versionCode 1, versionName 1.0.0 |
+| Versioned release | **Verified** | versionCode 2, versionName 1.1.0 |
 | Signing scheme v1/v3 | **Not present** | v2 only; expected AGP behaviour for minSdk 29 |
 
 ## 6. Documentation and open source
@@ -119,6 +125,8 @@ documented rather than hidden.
 | Security | **Done** | `SECURITY.md` |
 | Changelog | **Done** | `CHANGELOG.md` |
 | Honest completion report | **Done** | `docs/COMPLETION_REPORT.md` |
+| Consolidated audit | **Done** | `docs/MASTER_AUDIT.md` |
+| K2501 evidence log | **Done** | `docs/K2501_HARDWARE_FINDINGS.md` (all signals unverified) |
 | No hardware testing disclosed | **Verified** | Stated in README, STATUS and every install document |
 
 ## 7. Isolation from other projects
@@ -132,15 +140,18 @@ documented rather than hidden.
 
 1. **No physical device testing.** Every runtime claim about HOME role, camera/call/projection
    priority, touch, media, GPS, weather, Bluetooth OBD and stability is unverified.
-2. **No instrumentation or UI tests.** All 48 tests are JVM unit tests.
-3. **Lint warnings.** 220 warnings remain, mostly `DrawAllocation` in Canvas `onDraw`,
-   `ObsoleteSdkInt`, `DiscouragedApi` and version notices. Zero errors; reviewed as
+2. **No instrumentation or UI tests.** All 70 tests are JVM unit tests; the build host has no
+   emulator or device.
+3. **Lint warnings.** 222 warnings remain, mostly `HardcodedText`, `UnusedResources` and
+   `SetTextI18n`, plus `SmallSp`, `UseKtx` and `DrawAllocation`. Zero errors; reviewed as
    non-blocking for this release.
 4. **English-only resources.**
 5. **v2-only APK signing.** Fine for Android 10; older platforms are out of scope.
 6. **Weather trust.** No certificate pinning; the API is public and unauthenticated.
-7. **OBD variability.** Adapter, protocol and vehicle dependent; no hardware test.
-8. **Widget order is stored but not user-reorderable.** No UI claims otherwise.
+7. **OBD variability.** Adapter, protocol and vehicle dependent; no hardware test. Reconnect
+   bounds are unit-tested but the physical retry path is not.
+8. **Customisation is basic.** Widget order uses arrows, not drag-and-drop, by design for a
+   moving vehicle. There are no layout presets or per-screen themes.
 9. **APK bytes are not reproducible.** SHA-256 identifies this artifact, not a deterministic
    rebuild.
 

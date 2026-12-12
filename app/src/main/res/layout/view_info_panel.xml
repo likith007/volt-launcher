@@ -259,6 +259,7 @@
     </LinearLayout>
 
     <Space
+        android:id="@+id/panelSpacer"
         android:layout_width="1dp"
         android:layout_height="0dp"
         android:layout_weight="1" />

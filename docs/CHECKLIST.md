@@ -32,7 +32,7 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 ## Resources and design
 
 - [x] Base colors, strings, dimens, themes, dialog theme
-- [x] 46 vector drawables and launcher icons
+- [x] 48 vector drawables and launcher icons
 - [x] `activity_main.xml` shell with quick strip, rail, content, panel, mini bar
 - [x] Six screen layouts, widget layouts, item layout
 - [x] Every `R.id.*` reference resolves to a real view
@@ -63,6 +63,14 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] Diagnostics and local crash logger
 - [x] Manual dependency container
 - [x] `AppSortEngine` extracted for tests
+- [x] `DashboardLayoutPolicy` (order, move, visibility guard, normalise)
+- [x] `GpsFreshness` (stale/implausible speed and heading)
+- [x] `MediaSelectionPolicy` (preferred/previous/playing order)
+- [x] `ObdConnectionPolicy` (busy states, reconnect bounds, value freshness)
+- [x] `ColorContrast` (WCAG ratio and readable text choice)
+- [x] `ScreensaverController` (timer and visibility lifecycle)
+- [x] Bounded OBD auto-reconnect with explicit lifecycle states
+- [x] Media artwork cleared on track/session change
 
 ## Screens and shell
 
@@ -71,6 +79,9 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] Screen cache and lazy creation
 - [x] Deep actions: app launch, map handoff, dialogs, permissions, backup, reset
 - [x] Dashboard with real state and widget visibility
+- [x] Dashboard widget/card ordering and dock-shortcut editor
+- [x] Preferred media player picker
+- [x] Theme contrast preview
 - [x] Apps screen with search, sort, pin, hide, info
 - [x] Media screen with seek and honest states
 - [x] Navigation screen with preferred map and destination
@@ -91,7 +102,12 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] `VoiceCommandParserTest`
 - [x] `WeatherParserTest`
 - [x] `AppSortEngineTest`
-- [x] 48 tests pass, 0 failures, 0 skipped
+- [x] `DashboardLayoutPolicyTest`
+- [x] `GpsFreshnessTest`
+- [x] `MediaSelectionPolicyTest`
+- [x] `ObdConnectionPolicyTest`
+- [x] `ColorContrastTest`
+- [x] 70 tests pass, 0 failures, 0 skipped
 - [ ] Instrumentation tests
 - [ ] UI / screenshot tests
 
@@ -99,7 +115,7 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 
 - [x] `:app:assembleDebug` passes
 - [x] `:app:testDebugUnitTest` passes
-- [x] `:app:lintDebug` passes (0 errors, 220 warnings)
+- [x] `:app:lintDebug` passes (0 errors, 222 warnings)
 - [x] `:app:assembleRelease` passes
 - [x] Release APK signed, v2 verified
 - [x] Package/SDK/label verified with `aapt`
@@ -107,7 +123,7 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] Release/debug SHA-256 recorded
 - [x] Certificate SHA-256 recorded
 - [x] Keystore and passwords excluded from Git
-- [x] Version 1.0.0 / versionCode 1
+- [x] Version 1.1.0 / versionCode 2
 
 ## Documentation
 
@@ -125,6 +141,8 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] `CHANGELOG.md`
 - [x] `docs/STATUS.md` with real command output
 - [x] `docs/AUDIT.md`
+- [x] `docs/MASTER_AUDIT.md`
+- [x] `docs/K2501_HARDWARE_FINDINGS.md`
 - [x] `docs/CHECKLIST.md`
 - [x] `docs/IMPLEMENTATION_PLAN.md`
 - [x] `docs/COMPLETION_REPORT.md`
@@ -152,5 +170,8 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [ ] Verify map handoff
 - [ ] Verify Bluetooth OBD connection, PIDs and DTC read
 - [ ] Verify themes and RHD on the real panel
+- [ ] Verify widget/card order and dock editor persist
+- [ ] Verify preferred media player with two sessions
+- [ ] Verify stale GPS hiding and bounded OBD reconnect
 - [ ] Run the full manual matrix in `TEST_PLAN.md`
 - [ ] Record device fingerprint, build SHA-256 and results

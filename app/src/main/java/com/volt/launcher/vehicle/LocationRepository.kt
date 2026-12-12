@@ -11,14 +11,21 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.volt.launcher.core.config.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 data class GpsState(
     val permissionGranted: Boolean = false,
     val providerEnabled: Boolean = false,
     val hasFix: Boolean = false,
+    val fixStale: Boolean = false,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val speedKph: Float? = null,
@@ -44,9 +51,11 @@ class LocationRepository(
 ) {
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private val tracker = TripTracker()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var listener: LocationListener? = null
     private var lastPersistAt = 0L
     private var lastFixAt = 0L
+    private var staleJob: Job? = null
 
     private val _state = MutableStateFlow(GpsState())
     val state: StateFlow<GpsState> = _state.asStateFlow()
@@ -98,9 +107,13 @@ class LocationRepository(
             }
 
             override fun onProviderDisabled(provider: String) {
+                staleJob?.cancel()
                 _state.value = _state.value.copy(
                     providerEnabled = false,
                     hasFix = false,
+                    fixStale = false,
+                    speedKph = null,
+                    headingDegrees = null,
                     error = "GPS provider was disabled"
                 )
             }
@@ -134,6 +147,8 @@ class LocationRepository(
     fun stop() {
         listener?.let { locationManager?.removeUpdates(it) }
         listener = null
+        staleJob?.cancel()
+        staleJob = null
         persistTrip()
     }
 
@@ -152,22 +167,22 @@ class LocationRepository(
 
     private fun handleLocation(location: Location) {
         val now = System.currentTimeMillis()
-        val age = now - location.time
+        val age = (now - location.time).coerceAtLeast(0L)
         val accuracy = if (location.hasAccuracy()) location.accuracy else -1f
-        val speedValid = location.hasSpeed() &&
-            location.speed >= 0f &&
-            location.speed <= 100f &&
-            (accuracy <= 0f || accuracy <= 100f)
-        val speedKph = if (speedValid) {
-            GeoMath.metersPerSecondToKph(location.speed).takeIf { it <= 400f }
+        val rawSpeedKph = if (location.hasSpeed() && location.speed.isFinite()) {
+            GeoMath.metersPerSecondToKph(location.speed)
         } else {
             null
         }
-        val heading = if (location.hasBearing()) {
-            ((location.bearing % 360f) + 360f) % 360f
+        val rawHeading = if (location.hasBearing() && location.bearing.isFinite()) {
+            location.bearing
         } else {
             null
         }
+        // Stale or implausible GPS values are dropped rather than shown as live.
+        val speedKph = GpsFreshness.sanitizeSpeedKph(rawSpeedKph, accuracy, age)
+        val heading = GpsFreshness.sanitizeHeadingDegrees(rawHeading, accuracy, age)
+        val stale = !GpsFreshness.isFresh(age)
         val changed = accuracy > 0f && tracker.addFix(
             location.latitude, location.longitude, accuracy, location.time
         )
@@ -180,12 +195,13 @@ class LocationRepository(
             permissionGranted = hasPermission(),
             providerEnabled = isProviderEnabled(),
             hasFix = true,
+            fixStale = stale,
             latitude = location.latitude,
             longitude = location.longitude,
             speedKph = speedKph,
             headingDegrees = heading,
             accuracyMeters = accuracy.takeIf { it > 0f },
-            fixAgeMillis = age.coerceAtLeast(0L),
+            fixAgeMillis = age,
             satellitesNote = if (accuracy > 0f) "Accuracy ±${accuracy.toInt()} m" else "",
             tripDistanceKm = tracker.distanceMeters / 1000.0,
             tripDurationSeconds = if (tracker.startedAtMillis > 0L) {
@@ -193,8 +209,27 @@ class LocationRepository(
             } else {
                 0L
             },
-            error = if (age > 30_000L) "Last GPS fix is stale (${age / 1000}s old)" else null
+            error = if (stale) "Last GPS fix is stale (${age / 1000}s old)" else null
         )
+        scheduleStaleExpiry()
+    }
+
+    /** Drops live speed and heading when no fresh fix arrives in time. */
+    private fun scheduleStaleExpiry() {
+        staleJob?.cancel()
+        staleJob = scope.launch {
+            delay(GpsFreshness.MAX_FIX_AGE_MS + 1_000L)
+            val current = _state.value
+            if (!current.hasFix || current.fixStale) return@launch
+            _state.value = current.copy(
+                hasFix = false,
+                fixStale = true,
+                speedKph = null,
+                headingDegrees = null,
+                fixAgeMillis = (System.currentTimeMillis() - lastFixAt).coerceAtLeast(0L),
+                error = "No fresh GPS fix for ${GpsFreshness.MAX_FIX_AGE_MS / 1000}s"
+            )
+        }
     }
 
     private fun persistTrip() {

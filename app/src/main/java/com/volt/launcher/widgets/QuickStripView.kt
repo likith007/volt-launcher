@@ -144,6 +144,7 @@ class QuickStripView @JvmOverloads constructor(
         val gpsLabel = when {
             !gps.permissionGranted -> "GPS permission"
             !gps.providerEnabled -> "GPS off"
+            gps.fixStale -> "GPS stale"
             gps.hasFix -> "GPS fix"
             else -> "GPS searching"
         }
@@ -151,8 +152,11 @@ class QuickStripView @JvmOverloads constructor(
         connectivity.bluetoothAudioDevice?.let { segments.add("BT audio") }
         statusText.text = segments.joinToString("   ·   ")
         statusText.setTextColor(
-            if (gps.hasFix || connectivity.networkConnected) value.textSecondary
-            else value.warning
+            if ((gps.hasFix && !gps.fixStale) || connectivity.networkConnected) {
+                value.textSecondary
+            } else {
+                value.warning
+            }
         )
         focusChip.text = if (settings.focusEnabled) "FOCUS ON" else "FOCUS"
         focusChip.setTextColor(if (settings.focusEnabled) value.success else value.accent)

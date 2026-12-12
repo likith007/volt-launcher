@@ -3,6 +3,66 @@
 All notable changes to VOLT are documented here. The project follows a simple
 `MAJOR.MINOR.PATCH` scheme. Dates are ISO 8601.
 
+## [1.1.0] — 2026-12-12
+
+Reliability and customisation release. Still **build-verified, device-unverified**.
+
+### Added
+
+- **Dashboard customisation** — move widgets up/down from Settings, reorder the dashboard
+  navigation/quick-action cards, and choose up to five dock shortcuts from an app picker.
+- **Preferred media player** — when several sessions exist, the chosen player wins;
+  “Automatic” keeps the previous deterministic behaviour.
+- **OBD auto-reconnect** — optional bounded reconnect (two attempts, 2 s / 4 s backoff) plus
+  explicit `INITIALIZING`, `DISCOVERING_PIDS` and `RECONNECTING` states.
+- **Theme contrast check** — a theme preview reports WCAG 2.1 contrast for text,
+  secondary text and accent colours, and warns when a custom accent falls below 4.5:1.
+- **New pure policies with unit tests** — `DashboardLayoutPolicy`, `GpsFreshness`,
+  `MediaSelectionPolicy`, `ObdConnectionPolicy`, `ColorContrast`.
+
+### Changed
+
+- **GPS honesty** — speed and heading are dropped when the fix is stale (> 15 s) or
+  implausible, and a timer clears live values if no fresh fix arrives. The UI says
+  “GPS stale” instead of showing an old speed.
+- **Media artwork** — the previous track’s cover is cleared immediately when the track
+  changes or the new track has no artwork; artwork is decoded at ≤ 256 × 256.
+- **Media session selection** — deterministic order (preferred → previous active → playing
+  with metadata → first) instead of controller-map ordering.
+- **OBD reliability** — serialised socket I/O, a 25 s connect watchdog, interruptible reads,
+  stale-value timestamps, a faster PID timeout and guarded connection attempts.
+- **Screensaver lifecycle** — timer and visibility moved into `ScreensaverController`, which
+  stops cleanly on `onStop`/`onDestroy` and never double-starts.
+- **Settings** — new `preferredMediaPlayer` and `obdAutoReconnect` fields with backward
+  compatible JSON decoding.
+
+### Fixed
+
+- Stale GPS speed could remain on screen after the fix was lost.
+- Media artwork from the previous track could remain after a track or session change.
+- OBD could retry endlessly and reset its attempt counter; busy states could race.
+- Widget order was stored but had no user interface.
+
+### Verification
+
+- `:app:assembleDebug` — pass
+- `:app:testDebugUnitTest` — 70 tests, 0 failures, 0 skipped
+- `:app:lintDebug` — 0 errors, 222 warnings
+- `:app:assembleRelease` — pass, signed (APK Signature Scheme v2)
+- Package `com.volt.launcher` 1.1.0 (versionCode 2), minSdk 29, targetSdk 29, `VOLT`
+- Release APK SHA-256 `44e9dfc4ba0e20e13bf46e050bff1f0960bf7b1f93c04720710984f267e1c480`
+- Debug APK SHA-256 `a680d69bc8ec5e0cfe60e139f097f3b8ec05d7cc60f14fdc9a08e4a2e1f981ed`
+
+### Known limitations
+
+- **No physical device testing.** Boot, HOME selection, camera/call/projection priority,
+  touch calibration, audio routing and real media/GPS/OBD behaviour remain unverified.
+- Instrumentation and UI tests are still absent: the build host has neither an emulator nor a
+  device. All 70 tests are JVM unit tests.
+- K2501 CAN, illumination, reverse, ignition and fuel signals remain unimplemented because no
+  public interface has been verified.
+- English-only resources; no OTA update channel; release uses v2 APK signing only.
+
 ## [1.0.0] — 2026-12-11
 
 First complete, build-verified release. Not yet tested on a physical head unit.

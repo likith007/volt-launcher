@@ -116,6 +116,7 @@ class DashboardScreen(
         navCard.visibility = if (navVisible) View.VISIBLE else View.GONE
         quickCard.visibility = if (quickVisible) View.VISIBLE else View.GONE
         bottomRow.visibility = if (navVisible || quickVisible) View.VISIBLE else View.GONE
+        reorderBottomRow(value)
         updateNavTarget()
         applyPalette(host.currentPalette())
     }
@@ -132,6 +133,41 @@ class DashboardScreen(
 
     private fun visible(settings: AppSettings, id: String): Int =
         if (settings.isWidgetVisible(id)) View.VISIBLE else View.GONE
+
+    private var navBeforeQuick: Boolean? = null
+
+    /** Honours the widget order for the two dashboard cards without drag-and-drop. */
+    private fun reorderBottomRow(settings: AppSettings) {
+        val navIndex = settings.widgetOrder.indexOf(WidgetId.NAVIGATION)
+        val quickIndex = settings.widgetOrder.indexOf(WidgetId.QUICK_ACTIONS)
+        val navFirst = navIndex <= quickIndex
+        if (navBeforeQuick == navFirst) return
+        navBeforeQuick = navFirst
+        val navParams = (navCard.layoutParams as? LinearLayout.LayoutParams)
+            ?: LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+        val quickParams = (quickCard.layoutParams as? LinearLayout.LayoutParams)
+            ?: LinearLayout.LayoutParams(
+                host.dpInt(212f), LinearLayout.LayoutParams.MATCH_PARENT
+            ).apply { marginStart = host.dpInt(10f) }
+        val row = bottomRow as LinearLayout
+        row.removeView(navCard)
+        row.removeView(quickCard)
+        if (navFirst) {
+            navParams.marginStart = 0
+            navParams.marginEnd = 0
+            quickParams.marginStart = host.dpInt(10f)
+            quickParams.marginEnd = 0
+            row.addView(navCard, navParams)
+            row.addView(quickCard, quickParams)
+        } else {
+            quickParams.marginStart = 0
+            quickParams.marginEnd = host.dpInt(10f)
+            navParams.marginStart = 0
+            navParams.marginEnd = 0
+            row.addView(quickCard, quickParams)
+            row.addView(navCard, navParams)
+        }
+    }
 
     private fun updateNavTarget() {
         val packageName = settings.preferredNav

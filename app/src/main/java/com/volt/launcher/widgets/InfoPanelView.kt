@@ -63,6 +63,7 @@ class InfoPanelView @JvmOverloads constructor(
     private val tripTime: TextView
     private val dock: DockView
     private val dockLabel: TextView
+    private val spacer: View
 
     var onRefreshWeather: (() -> Unit)? = null
     var onOpenWifi: (() -> Unit)? = null
@@ -101,6 +102,7 @@ class InfoPanelView @JvmOverloads constructor(
         tripTime = findViewById(R.id.tripTime)
         dock = findViewById(R.id.dock)
         dockLabel = findViewById(R.id.dockLabel)
+        spacer = findViewById(R.id.panelSpacer)
 
         weatherRefresh.setOnClickListener { onRefreshWeather?.invoke() }
         weatherCard.setOnClickListener { onRefreshWeather?.invoke() }
@@ -111,15 +113,38 @@ class InfoPanelView @JvmOverloads constructor(
         vehicleCard.setOnClickListener { onOpenVehicle?.invoke() }
     }
 
+    private var appliedOrder: List<String> = emptyList()
+
     fun applyWidgetVisibility(settings: AppSettings) {
         fun state(id: String): Int =
             if (settings.isWidgetVisible(id)) View.VISIBLE else View.GONE
-        clock.visibility = state(WidgetId.CLOCK)
-        weatherCard.visibility = state(WidgetId.WEATHER)
-        connectivityCard.visibility = state(WidgetId.CONNECTIVITY)
-        vehicleCard.visibility = state(WidgetId.VEHICLE)
-        dock.visibility = state(WidgetId.DOCK)
-        dockLabel.visibility = state(WidgetId.DOCK)
+        val groups = linkedMapOf(
+            WidgetId.CLOCK to listOf(clock),
+            WidgetId.WEATHER to listOf(weatherCard),
+            WidgetId.CONNECTIVITY to listOf(connectivityCard),
+            WidgetId.VEHICLE to listOf(vehicleCard),
+            WidgetId.DOCK to listOf(dockLabel, dock)
+        )
+        val order = settings.widgetOrder.filter { it in groups }
+        if (order != appliedOrder) {
+            appliedOrder = order
+            groups.values.flatten().forEach { removeView(it) }
+            removeView(spacer)
+            // Rebuild in stored order, keeping the flexible gap immediately before the
+            // dock so the dock stays anchored to the bottom of the panel.
+            var spacerAdded = false
+            order.forEach { id ->
+                if (id == WidgetId.DOCK) {
+                    addView(spacer)
+                    spacerAdded = true
+                }
+                groups[id].orEmpty().forEach { addView(it) }
+            }
+            if (!spacerAdded) addView(spacer)
+        }
+        groups.forEach { (id, views) ->
+            views.forEach { it.visibility = state(id) }
+        }
     }
 
     fun applyPalette(palette: VoltPalette) {
@@ -242,6 +267,7 @@ class InfoPanelView @JvmOverloads constructor(
         speedSource.text = when {
             !gps.permissionGranted -> "GPS PERMISSION REQUIRED"
             !gps.providerEnabled -> "GPS DISABLED"
+            gps.fixStale -> "GPS STALE · NO LIVE SPEED"
             gps.speedKph == null && gps.hasFix -> "GPS FIX · NO SPEED"
             !gps.hasFix -> "WAITING FOR GPS"
             else -> "GPS SPEED"

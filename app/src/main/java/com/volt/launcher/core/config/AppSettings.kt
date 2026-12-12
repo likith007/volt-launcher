@@ -96,6 +96,7 @@ data class AppSettings(
     val favorites: Set<String> = emptySet(),
     val hiddenApps: Set<String> = emptySet(),
     val preferredNav: String? = null,
+    val preferredMediaPlayer: String? = null,
     val homeDestination: String = "",
     val metricUnits: Boolean = true,
     val weatherCity: String = "",
@@ -107,6 +108,7 @@ data class AppSettings(
     val recents: List<String> = emptyList(),
     val obdDeviceAddress: String = "",
     val obdDeviceName: String = "",
+    val obdAutoReconnect: Boolean = true,
     val mockTelemetry: Boolean = false,
     val lastTripKm: Double = 0.0,
     val lastTripSeconds: Long = 0L,
@@ -117,16 +119,17 @@ data class AppSettings(
     fun orderedVisibleWidgets(): List<String> = widgetOrder.filter { it in widgetVisibility }
 
     fun sanitized(): AppSettings {
-        val known = WidgetId.all.toSet()
-        val order = (widgetOrder.filter { it in known }.distinct() +
-            WidgetId.all.filter { it !in widgetOrder }).distinct()
-        val visible = widgetVisibility.filter { it in known }.toSet()
+        val (order, visible) = DashboardLayoutPolicy.normalize(
+            order = widgetOrder,
+            visibility = widgetVisibility,
+            known = WidgetId.all
+        )
         val uniqueDock = dock.distinct().take(8)
         val uniqueRecents = recents.distinct().take(12)
         val counts = launchCounts.filterValues { it > 0 }
         return copy(
             widgetOrder = order,
-            widgetVisibility = if (visible.isEmpty()) known else visible,
+            widgetVisibility = visible,
             dock = uniqueDock,
             recents = uniqueRecents,
             launchCounts = counts,
@@ -160,6 +163,7 @@ object SettingsCodec {
         o.put("favorites", JSONArray(settings.favorites.toList()))
         o.put("hiddenApps", JSONArray(settings.hiddenApps.toList()))
         settings.preferredNav?.let { o.put("preferredNav", it) }
+        settings.preferredMediaPlayer?.let { o.put("preferredMedia", it) }
         o.put("homeDestination", settings.homeDestination)
         o.put("metricUnits", settings.metricUnits)
         o.put("weatherCity", settings.weatherCity)
@@ -173,6 +177,7 @@ object SettingsCodec {
         o.put("recents", JSONArray(settings.recents))
         o.put("obdAddress", settings.obdDeviceAddress)
         o.put("obdName", settings.obdDeviceName)
+        o.put("obdAutoReconnect", settings.obdAutoReconnect)
         o.put("mockTelemetry", settings.mockTelemetry)
         o.put("tripKm", settings.lastTripKm)
         o.put("tripSeconds", settings.lastTripSeconds)
@@ -200,6 +205,7 @@ object SettingsCodec {
             favorites = o.optJSONArray("favorites").toStringSet(),
             hiddenApps = o.optJSONArray("hiddenApps").toStringSet(),
             preferredNav = o.optString("preferredNav").takeIf { it.isNotBlank() },
+            preferredMediaPlayer = o.optString("preferredMedia").takeIf { it.isNotBlank() },
             homeDestination = o.optString("homeDestination"),
             metricUnits = o.optBoolean("metricUnits", true),
             weatherCity = o.optString("weatherCity"),
@@ -211,6 +217,7 @@ object SettingsCodec {
             recents = o.optJSONArray("recents")?.toStringList() ?: emptyList(),
             obdDeviceAddress = o.optString("obdAddress"),
             obdDeviceName = o.optString("obdName"),
+            obdAutoReconnect = o.optBoolean("obdAutoReconnect", true),
             mockTelemetry = o.optBoolean("mockTelemetry", false),
             lastTripKm = o.optDouble("tripKm", 0.0),
             lastTripSeconds = o.optLong("tripSeconds", 0L),

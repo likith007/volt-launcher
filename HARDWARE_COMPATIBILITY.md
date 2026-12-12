@@ -73,14 +73,19 @@ Every compatibility claim below carries an evidence tag:
 - Requires the user to grant notification access to VOLT.
 - Transport buttons are enabled only when the active session advertises the action. A
   disabled button is honest: the session cannot perform that command.
-- Artwork is decoded at reduced size and cached; very large embedded artwork is downscaled.
+- When several sessions are active, a preferred player can be chosen in Settings; otherwise
+  the previous active session wins, then a genuinely playing session with metadata.
+- Artwork is decoded at reduced size (≤ 256 × 256) and cached. The previous cover is cleared
+  immediately when the track or session changes, so a stale image is never shown.
 - Some vendor media apps publish incomplete metadata. VOLT shows what the session reports
   and never invents a title or duration.
 
 ## GPS compatibility
 
 - Uses `LocationManager.GPS_PROVIDER`; it does not request network or fused location.
-- Speed is shown only when the fix carries a valid speed. Otherwise the gauge shows `--`.
+- Speed is shown only when the fix carries a valid speed and is less than 15 s old.
+  Otherwise the gauge shows `--` and the UI says “GPS stale” or “waiting”.
+- Heading is hidden when the fix is stale or the bearing is invalid.
 - Trip distance requires accurate fixes. A stationary or poor-accuracy fix does not
   accumulate distance.
 - GPS is not required for navigation handoff, media, apps or settings.
@@ -96,6 +101,10 @@ Every compatibility claim below carries an evidence tag:
   never clears codes.
 - Adapter quality, vehicle protocol and ignition state strongly affect reliability. A
   failure is reported as an error, not as a zero value.
+- Automatic reconnect is optional and bounded: at most two retries (2 s and 4 s) after a
+  dropped connection. It never loops indefinitely and never connects without a stored
+  adapter address.
+- Adapter values are timestamped; readings older than ~12 s are treated as stale and hidden.
 - OBD is optional. No screen requires it.
 
 ## Connectivity compatibility

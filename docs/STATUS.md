@@ -7,7 +7,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0.0 (versionCode 1) |
+| Version | 1.1.0 (versionCode 2) |
 | Package | `com.volt.launcher` |
 | Label | VOLT |
 | minSdk / targetSdk | 29 / 29 (Android 10) |
@@ -28,29 +28,25 @@ Command:
 Result:
 
 ```
-> Task :app:testDebugUnitTest
-> Task :app:assembleDebug
-> Task :app:assembleRelease
-> Task :app:lintDebug
-BUILD SUCCESSFUL in 2m 47s
+BUILD SUCCESSFUL
 ```
 
 | Check | Result |
 | --- | --- |
 | `assembleDebug` | Pass |
-| `testDebugUnitTest` | 48 tests, 0 failures, 0 skipped |
-| `lintDebug` | 0 errors, 220 warnings (does not fail the build) |
+| `testDebugUnitTest` | 70 tests, 0 failures, 0 skipped |
+| `lintDebug` | 0 errors, 222 warnings (does not fail the build) |
 | `assembleRelease` | Pass |
 | `apksigner verify` | Verifies; v2 true, v1/v3/v4 false |
-| `aapt dump badging` | package/sdk/label as above |
+| `aapt dump badging` | package 1.1.0 / code 2, minSdk 29, targetSdk 29, label VOLT |
 | Native libraries (`lib/`) | 0 entries |
 
 ## Artifacts
 
 | Artifact | Size | SHA-256 |
 | --- | --- | --- |
-| `app/build/outputs/apk/release/app-release.apk` | 6,141,666 bytes | `30c818a707a17ba2e0e3d5947dfc3eddd90511f4b2b97b7a9c4b1be1e6eae37c` |
-| `app/build/outputs/apk/debug/app-debug.apk` | 8,035,404 bytes | `24cc76e9b39e6072a5a5adb6659315d58984139f663303c76db90ad12e281031` |
+| `app/build/outputs/apk/release/app-release.apk` | 6,179,046 bytes | `44e9dfc4ba0e20e13bf46e050bff1f0960bf7b1f93c04720710984f267e1c480` |
+| `app/build/outputs/apk/debug/app-debug.apk` | 8,121,410 bytes | `a680d69bc8ec5e0cfe60e139f097f3b8ec05d7cc60f14fdc9a08e4a2e1f981ed` |
 
 Signing certificate (v2):
 
@@ -67,12 +63,12 @@ rebuilding may produce different bytes.
 
 | Item | Count |
 | --- | --- |
-| Kotlin source files (main) | 46 |
-| Kotlin test files | 8 |
-| Total Kotlin lines (main + test) | ~8,650 |
+| Kotlin source files (main) | 52 |
+| Kotlin test files | 13 |
+| Total Kotlin lines (main + test) | ~9,619 |
 | Layouts | 12 |
-| Vector drawables | 46 |
-| Unit tests | 48 |
+| Vector drawables | 48 |
+| Unit tests | 70 |
 
 ## Toolchain
 
@@ -81,17 +77,17 @@ rebuilding may produce different bytes.
 | Gradle wrapper | 9.9.3 |
 | Android Gradle Plugin | 9.5.3 (built-in Kotlin) |
 | JDK | 17 |
-| Build tools | 36.0.0 (SDK also has 34.0.0) |
+| Build tools | 34.0.0 used for APK checks (36.0.0 documented prerequisite) |
 | SDK platforms | android-37.1 (also 34–36) |
 | Build host | Termux / Android aarch64, `--no-daemon`, native aarch64 `aapt2` override |
 
 ## What is verified
 
 - The project compiles for debug and release.
-- All 48 JVM unit tests pass.
+- All 70 JVM unit tests pass.
 - Lint completes with zero errors.
 - The release APK is signed and the signature verifies.
-- Package identity, SDK levels, label and ABI configuration are correct.
+- Package identity, version, SDK levels, label and ABI configuration are correct.
 - The APK contains no native libraries.
 - Documentation and source are present in the public repository.
 
@@ -101,9 +97,9 @@ rebuilding may produce different bytes.
 - HOME-role selection and persistence across reboot on the unit.
 - Reverse camera, phone call and projection priority.
 - Touch calibration and real 1024 × 600 rendering.
-- Real media session discovery and transport behaviour.
-- Real GPS speed, heading and trip accumulation.
-- Real weather, navigation handoff and Bluetooth OBD behaviour.
+- Real media session discovery, preferred-player behaviour and transport.
+- Real GPS speed, heading, stale-fix handling and trip accumulation.
+- Real weather, navigation handoff and Bluetooth OBD behaviour, including reconnect.
 - Battery, memory and long-running stability on the unit.
 - Any vendor/CAN signal (none are implemented).
 

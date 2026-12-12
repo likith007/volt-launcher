@@ -97,6 +97,7 @@ object Diagnostics {
             when {
                 !gps.permissionGranted -> "permission required"
                 !gps.providerEnabled -> "provider disabled"
+                gps.fixStale -> "fix stale"
                 gps.hasFix -> "fix, ±${gps.accuracyMeters?.roundToInt() ?: 0} m"
                 else -> "waiting for fix"
             }

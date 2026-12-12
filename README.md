@@ -9,7 +9,7 @@ accent, real media-session control, genuine connectivity and GPS status, navigat
 handoff, an application drawer, driving modes, Focus, a safe in-app screensaver, settings,
 local backup/restore, and optional read-only ELM327 OBD-II diagnostics.
 
-> **Status:** v1.0.0 is build- and test-verified on the build host. It has **not** yet been
+> **Status:** v1.1.0 is build- and test-verified on the build host. It has **not** yet been
 > installed on a physical K2501 head unit. Every claim in these documents is tagged with
 > its evidence level. See [`docs/STATUS.md`](docs/STATUS.md) and
 > [`docs/AUDIT.md`](docs/AUDIT.md).
@@ -17,22 +17,27 @@ local backup/restore, and optional read-only ELM327 OBD-II diagnostics.
 ## Highlights
 
 - 1024 × 600 landscape cockpit with a left/right-hand-drive navigation rail.
-- Seven named themes plus a custom accent, automatic day/night, live recolouring.
-- Media centre built on `MediaSessionManager` with honest permission diagnostics.
+- Seven named themes plus a custom accent, automatic day/night, live recolouring, and a
+  WCAG contrast check for accessibility.
+- Media centre built on `MediaSessionManager` with honest permission diagnostics and a
+  preferred-player preference for multi-session setups.
 - Application drawer with search, three sort modes, favourites, recents, pin and hide.
-- GPS speed, heading and trip distance — always labelled GPS, never CAN.
+- GPS speed, heading and trip distance — always labelled GPS, never CAN; stale values are
+  hidden rather than shown as live.
 - Connectivity centre using real framework state (Wi-Fi, Bluetooth audio, network, GPS).
 - Navigation handoff via a `geo:` intent to a user-selected map application.
 - Driving modes (Park, Drive, Night, Passenger, Minimal), VOLT Focus and a screensaver.
+- Dashboard customisation: widget order, card order and dock shortcuts.
 - JSON backup/restore with schema validation; crash logs stay local until exported.
-- Optional Bluetooth ELM327 OBD-II reader: supported-PID detection, read-only DTCs.
+- Optional Bluetooth ELM327 OBD-II reader: supported-PID detection, read-only DTCs and
+  bounded automatic reconnect.
 - No root, no firmware changes, no fabricated telemetry, no analytics.
 
 ## Quick start
 
 ```bash
 ./gradlew :app:assembleDebug          # debug APK
-./gradlew :app:testDebugUnitTest      # 48 JVM unit tests
+./gradlew :app:testDebugUnitTest      # 70 JVM unit tests
 ./gradlew :app:lintDebug              # Android lint
 ./gradlew :app:assembleRelease        # signed release APK
 ```
@@ -61,6 +66,8 @@ installed. See [`INSTALLATION.md`](INSTALLATION.md) and [`ROLLBACK.md`](ROLLBACK
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 | [docs/STATUS.md](docs/STATUS.md) | Current verified build evidence |
 | [docs/AUDIT.md](docs/AUDIT.md) | Requirement-by-requirement audit |
+| [docs/MASTER_AUDIT.md](docs/MASTER_AUDIT.md) | Consolidated v1.1.0 requirements audit |
+| [docs/K2501_HARDWARE_FINDINGS.md](docs/K2501_HARDWARE_FINDINGS.md) | Evidence log; all signals unverified |
 | [docs/CHECKLIST.md](docs/CHECKLIST.md) | Implementation and verification checklist |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Milestones and remaining work |
 | [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) | Honest completion report |

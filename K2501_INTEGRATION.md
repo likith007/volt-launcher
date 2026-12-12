@@ -25,7 +25,8 @@ CAN data. VOLT does not do that.
 | CAN bus | — | Unavailable |
 
 The UI labels GPS-derived speed as **GPS SPEED** everywhere. It never labels it CAN, ECU or
-vehicle speed.
+vehicle speed. The optional OBD-II reader talks to a user-supplied ELM327 Bluetooth adapter;
+it does not read the K2501 CAN bus or any vendor service.
 
 ## Detection
 

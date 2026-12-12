@@ -4,9 +4,9 @@
 
 | Layer | Status | Evidence |
 | --- | --- | --- |
-| JVM unit tests | **Passing** | 48 tests, 0 failures, 0 skipped |
+| JVM unit tests | **Passing** | 70 tests, 0 failures, 0 skipped |
 | Kotlin compilation | **Passing** | `compileDebugKotlin`, `compileReleaseKotlin` |
-| Android lint | **Passing** | 0 errors, 220 warnings |
+| Android lint | **Passing** | 0 errors, 222 warnings |
 | Debug APK build | **Passing** | `assembleDebug` |
 | Release APK build and signing | **Passing** | `assembleRelease`, v2 signature verified |
 | Physical device / K2501 runtime | **Not performed** | No hardware available |
@@ -25,16 +25,21 @@ Run:
 
 | Test class | Tests | What it proves |
 | --- | --- | --- |
-| `SettingsCodecTest` | 8 | JSON round-trip, defaults, malformed input, schema guard, sanitisation |
-| `ThemeResolverTest` | 6 | Theme selection, automatic light/dark, night dimming, custom accent, RHD independence |
-| `TripTrackerTest` | 7 | Haversine distance, speed conversion, accuracy rejection, implausible jump rejection, persistence |
+| `SettingsCodecTest` | 5 | JSON round-trip, defaults, malformed input, schema guard, sanitisation |
+| `ThemeResolverTest` | 7 | Theme selection, automatic light/dark, night dimming, custom accent, RHD independence |
+| `TripTrackerTest` | 8 | Haversine distance, speed conversion, accuracy rejection, implausible jump rejection, persistence |
 | `Elm327ParserTest` | 8 | ELM327 line cleaning, supported-PID bitmap, PID decoding, DTC parsing, NO DATA, voltage |
-| `BackupCodecTest` | 6 | Export format, schema, mock-telemetry stripping, foreign file rejection, newer-schema rejection |
+| `BackupCodecTest` | 4 | Export format, schema, mock-telemetry stripping, foreign file rejection, newer-schema rejection |
 | `VoiceCommandParserTest` | 7 | Transport, navigation, modes, open-app, Focus, screensaver, unknown input |
 | `WeatherParserTest` | 5 | Open-Meteo parsing, units, missing data, code mapping, missing city |
 | `AppSortEngineTest` | 4 | Alphabetical, usage, recent ordering and empty input |
+| `DashboardLayoutPolicyTest` | 4 | Move/clamp, unknown ids, last-widget visibility guard, normalisation |
+| `GpsFreshnessTest` | 5 | Fresh/stale speed, accuracy rejection, heading normalisation, implausible jumps |
+| `MediaSelectionPolicyTest` | 5 | Empty input, preferred/previous/playing priority, fallback order |
+| `ObdConnectionPolicyTest` | 4 | Busy states, bounded reconnect, backoff caps, value freshness |
+| `ColorContrastTest` | 4 | WCAG extremes, identical colours, readability threshold, black/white choice |
 
-Totals: **48 tests**. The XML result files are the source of truth:
+Totals: **70 tests**. The XML result files are the source of truth:
 
 ```bash
 grep -h 'testsuite ' app/build/test-results/testDebugUnitTest/TEST-*.xml
@@ -45,7 +50,7 @@ grep -h 'testsuite ' app/build/test-results/testDebugUnitTest/TEST-*.xml
 ```bash
 ./gradlew :app:lintDebug
 grep -c 'Error:' app/build/reports/lint-results-debug.txt    # expect 0
-grep -c 'Warning:' app/build/reports/lint-results-debug.txt  # expect 220
+grep -c 'Warning:' app/build/reports/lint-results-debug.txt  # expect 222
 ```
 
 Warnings are reviewed in [`docs/AUDIT.md`](docs/AUDIT.md). They must not be blanket-disabled
@@ -54,7 +59,7 @@ to reach zero; each new warning needs a reason.
 ## Artifact checks
 
 ```bash
-BT=$ANDROID_HOME/build-tools/36.0.0
+BT=$ANDROID_HOME/build-tools/34.0.0
 
 $BT/aapt dump badging app/build/outputs/apk/release/app-release.apk \
   | grep -E '^(package|sdkVersion|targetSdkVersion|application-label)'
@@ -67,14 +72,14 @@ sha256sum app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/de
 unzip -l app/build/outputs/apk/release/app-release.apk | grep 'lib/'   # expect none
 ```
 
-Expected v1.0.0 identity:
+Expected v1.1.0 identity:
 
-- package `com.volt.launcher`, versionCode 1, versionName 1.0.0
+- package `com.volt.launcher`, versionCode 2, versionName 1.1.0
 - minSdk 29, targetSdk 29, label `VOLT`
 - APK Signature Scheme v2 verified, RSA 4096
 - certificate SHA-256 `65:E8:7C:69:…:F8:93`
-- release SHA-256 `30c818a707a17ba2e0e3d5947dfc3eddd90511f4b2b97b7a9c4b1be1e6eae37c`
-- debug SHA-256 `24cc76e9b39e6072a5a5adb6659315d58984139f663303c76db90ad12e281031`
+- release SHA-256 `44e9dfc4ba0e20e13bf46e050bff1f0960bf7b1f93c04720710984f267e1c480`
+- debug SHA-256 `a680d69bc8ec5e0cfe60e139f097f3b8ec05d7cc60f14fdc9a08e4a2e1f981ed`
   (see [`docs/STATUS.md`](docs/STATUS.md) for the authoritative values)
 
 ## Manual device test matrix
@@ -114,6 +119,9 @@ All entries are **not executed**.
 | C5 | Font scale 1.3× | Text reflows; screens scroll | P1 |
 | C6 | Long-press dock app | Pin/hide/info menu appears | P1 |
 | C7 | Theme each of seven themes + custom accent | Readable contrast; no stale colours | P1 |
+| C8 | Reorder panel widgets with up/down arrows | Order persists after reboot; buttons disable at ends | P1 |
+| C9 | Reorder navigation/quick-action cards | Dashboard honours the stored order | P2 |
+| C10 | Edit dock shortcuts (select 5, save) | Exactly five appear; clearing works | P1 |
 
 ### D. Media
 
@@ -125,6 +133,8 @@ All entries are **not executed**.
 | D4 | Unsupported command | Button disabled or message; no pretend success | P1 |
 | D5 | Lock screen / other app | Session updates continue | P1 |
 | D6 | Track with no artwork | Neutral placeholder, no crash | P2 |
+| D7 | Two active sessions, set preferred player | Preferred player wins; Automatic restores fallback order | P1 |
+| D8 | Change track while artwork is visible | Old cover disappears immediately; no stale image | P1 |
 
 ### E. GPS and trip
 
@@ -137,6 +147,7 @@ All entries are **not executed**.
 | E5 | Stationary | Speed 0, trip distance does not grow | P1 |
 | E6 | Trip reset | Distance/time reset with confirmation | P1 |
 | E7 | Reboot | Persisted trip restored | P2 |
+| E8 | Lose GPS fix while driving (tunnel/covered) | Speed/heading disappear after ~15 s; “GPS stale” shown | P1 |
 
 ### F. Weather and connectivity
 
@@ -168,6 +179,7 @@ All entries are **not executed**.
 | H4 | Read DTCs | Read-only stored codes; never clears | P0 (safety) |
 | H5 | Unsupported PID | Explicit “no data”, not 0 | P1 |
 | H6 | Disconnect mid-session | Error state; UI returns to safe state | P1 |
+| H7 | Enable auto-reconnect, pull adapter | At most two retries (2 s/4 s), then error; no loop | P1 |
 
 ### I. Settings, backup, Focus and screensaver
 
@@ -183,6 +195,7 @@ All entries are **not executed**.
 | I8 | Screensaver idle / tap | Appears after timeout; tap dismisses | P1 |
 | I9 | Reduce Motion | Screensaver drift stops | P2 |
 | I10 | Minimal mode | Shell replaced; return control works | P1 |
+| I11 | Theme preview | Contrast ratios shown; low-contrast custom accent warns | P2 |
 
 ### J. Stability and performance
 
@@ -219,5 +232,6 @@ A build may be described as **release-candidate verified** only when:
 4. APK identity, signature and SHA-256 are recorded.
 5. The P0 manual matrix has been executed on the target unit without failures.
 
-As of v1.0.0, items 1–4 are satisfied. **Item 5 is not.** The project is honest about that
-distinction.
+As of v1.1.0, items 1–4 are satisfied. **Item 5 is not.** The project is honest about that
+distinction. Instrumentation and UI tests remain absent because the build host has no
+emulator or device; adding them without ever executing them would not be evidence.

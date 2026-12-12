@@ -15,8 +15,8 @@ typography.
 2. **One accent at a time.** Each theme has a single accent family; status colours are
    reserved for meaning (success, warning, error).
 3. **Quiet chrome.** Thin dividers, low-contrast labels and no decorative gradients.
-4. **Honest states.** Missing data is shown as `--`, “Waiting for GPS” or an explicit
-   permission message — never as a fabricated zero.
+4. **Honest states.** Missing data is shown as `--`, “Waiting for GPS”, “GPS stale” or an
+   explicit permission message — never as a fabricated zero.
 5. **Touch-safe.** Primary actions are at least 44–56 dp tall, with 8–16 dp separation.
 6. **Driver-safe motion.** Motion is optional, slow and never required to understand state.
 
@@ -122,6 +122,13 @@ Cards use `surface` with a 1 dp `divider` stroke. Selected chips use `accentSoft
   anywhere dismisses it. Reduce Motion disables the drift.
 - **Badges** — count and favourite markers use the accent and error colours with a compact
   pill shape.
+- **Settings order controls** — each dashboard widget has 34 dp up/down arrow buttons and a
+  visibility switch. This replaces drag-and-drop so reordering remains reliable while the
+  vehicle is moving.
+- **Dock editor** — a multi-choice list of installed apps, capped at five, with explicit save
+  feedback.
+- **Preferred media player** — a single-choice list of active sessions and installed media
+  apps, with an “Automatic” option.
 
 ## Layout behaviour
 
@@ -155,17 +162,20 @@ The fixed shell is deliberately simple:
 | Selected | `accentSoft` fill, accent text, accent-tinted stroke |
 | Pressed | accent ripple |
 
-Examples of honest copy: “GPS permission required”, “Waiting for a GPS fix”, “Adapter
-connected, but no supported vehicle PIDs have returned data yet”, “No verified vehicle
-interface”.
+Examples of honest copy: “GPS permission required”, “Waiting for a GPS fix”, “GPS stale —
+live speed and heading are hidden”, “Adapter connected, but no supported vehicle PIDs have
+returned data yet”, “No verified vehicle interface”.
 
 ## Accessibility
 
 - Primary controls have content descriptions (transport, navigation, dock, quick actions).
-- Text contrast is designed around the WCAG AA large-text threshold; meta labels are
-  secondary by design and never the only carrier of critical state.
+- Text contrast is designed around the WCAG AA threshold (4.5:1 for normal text). The Theme
+  Studio preview measures the actual ratios for primary text, secondary text, accent, cyan
+  and text-on-surface, and warns when a custom accent falls below 4.5:1. Decorative colours
+  are exempt and labelled as such.
 - Touch targets are 38–56 dp; the rail items are 60 dp tall.
 - Colour is never the only signal: status text always names the state.
+- Tile/order controls use arrows plus a text label, so the action is legible without colour.
 - The app respects system font scaling through `sp` units; layouts are scrollable where
   content can grow.
 - Reduce Motion stops the screensaver drift and cancels it immediately when enabled.
@@ -179,6 +189,6 @@ interface”.
 
 ## Iconography
 
-Forty-six vector drawables cover navigation, media, connectivity, vehicle, weather, status
+Forty-eight vector drawables cover navigation, media, connectivity, vehicle, weather, status
 and settings. Icons are single-colour vectors tinted at runtime, so they remain legible in
 every palette and at every density.

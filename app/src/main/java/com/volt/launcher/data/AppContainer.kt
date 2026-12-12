@@ -24,7 +24,7 @@ class AppContainer(context: Context) {
     val weatherRepository = WeatherRepository(settingsRepository)
     val locationRepository = LocationRepository(appContext, settingsRepository)
     val connectivityMonitor = ConnectivityMonitor(appContext)
-    val obdRepository = ObdRepository(appContext)
+    val obdRepository = ObdRepository(appContext, settingsRepository)
 
     fun vehicleProvider(): VehicleProvider =
         VehicleProviderRegistry(

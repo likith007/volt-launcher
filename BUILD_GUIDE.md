@@ -34,7 +34,7 @@ From the repository root:
 # Debug APK
 ./gradlew :app:assembleDebug
 
-# JVM unit tests (48 tests)
+# JVM unit tests (70 tests)
 ./gradlew :app:testDebugUnitTest
 
 # Android lint
@@ -136,8 +136,8 @@ AGP default for `minSdk = 29` and verifies successfully on Android 10.
 ## Lint
 
 `lint { abortOnError = true; warningsAsErrors = false }`. The build fails on lint errors
-only. As of v1.0.0 the report contains **0 errors** and 220 warnings, mostly
-`DrawAllocation`, `ObsoleteSdkInt`, `DiscouragedApi` and dependency/version notices. These
+only. As of v1.1.0 the report contains **0 errors** and 222 warnings, mostly
+hardcoded text, unused resources, string concatenation and small text sizes. These
 are reviewed in [`docs/AUDIT.md`](docs/AUDIT.md); they do not block the build.
 
 To regenerate the text report:
@@ -186,7 +186,7 @@ EOF
 ## Reproducibility notes
 
 - Build outputs are not committed. The documented SHA-256 values identify the exact
-  artifacts produced for v1.0.0, not a bit-for-bit reproducible build guarantee.
+  artifacts produced for v1.1.0, not a bit-for-bit reproducible build guarantee.
 - Timestamps and signing metadata make APK bytes non-deterministic even with identical
   sources.
 - Dependency versions are pinned in `app/build.gradle.kts`.
