@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -65,6 +66,13 @@ class InfoPanelView @JvmOverloads constructor(
     private val dockLabel: TextView
     private val spacer: View
 
+    /**
+     * Inflating [R.layout.view_info_panel] with `attachToRoot = true` adds the XML root as
+     * the only child of this view. Reorder inside that container; adding its children
+     * directly to `this` would throw “specified child already has a parent”.
+     */
+    private val content: ViewGroup
+
     var onRefreshWeather: (() -> Unit)? = null
     var onOpenWifi: (() -> Unit)? = null
     var onOpenBluetooth: (() -> Unit)? = null
@@ -103,6 +111,7 @@ class InfoPanelView @JvmOverloads constructor(
         dock = findViewById(R.id.dock)
         dockLabel = findViewById(R.id.dockLabel)
         spacer = findViewById(R.id.panelSpacer)
+        content = (clock.parent as? ViewGroup) ?: this
 
         weatherRefresh.setOnClickListener { onRefreshWeather?.invoke() }
         weatherCard.setOnClickListener { onRefreshWeather?.invoke() }
@@ -125,22 +134,24 @@ class InfoPanelView @JvmOverloads constructor(
             WidgetId.VEHICLE to listOf(vehicleCard),
             WidgetId.DOCK to listOf(dockLabel, dock)
         )
-        val order = settings.widgetOrder.filter { it in groups }
+        // Include known groups that an older settings document may not have listed, so a
+        // reorder never makes a widget disappear.
+        val order = (settings.widgetOrder.filter { it in groups } +
+            groups.keys.filter { it !in settings.widgetOrder }).distinct()
         if (order != appliedOrder) {
             appliedOrder = order
-            groups.values.flatten().forEach { removeView(it) }
-            removeView(spacer)
+            content.removeAllViews()
             // Rebuild in stored order, keeping the flexible gap immediately before the
             // dock so the dock stays anchored to the bottom of the panel.
             var spacerAdded = false
             order.forEach { id ->
-                if (id == WidgetId.DOCK) {
-                    addView(spacer)
+                if (id == WidgetId.DOCK && !spacerAdded) {
+                    content.addView(spacer)
                     spacerAdded = true
                 }
-                groups[id].orEmpty().forEach { addView(it) }
+                groups[id].orEmpty().forEach { content.addView(it) }
             }
-            if (!spacerAdded) addView(spacer)
+            if (!spacerAdded) content.addView(spacer)
         }
         groups.forEach { (id, views) ->
             views.forEach { it.visibility = state(id) }

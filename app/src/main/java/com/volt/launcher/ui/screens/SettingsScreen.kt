@@ -778,7 +778,17 @@ class SettingsScreen(
             host.toast("No installed applications available")
             return
         }
-        val checked = BooleanArray(apps.size) { apps[it].packageName in settings.dock }
+        // With no explicit shortcut list the dashboard falls back to favourites, recents,
+        // then the first five apps. Preselect that effective dock so the editor matches
+        // what the user actually sees.
+        val byPackage = apps.associateBy { it.packageName }
+        val effective = when {
+            settings.dock.isNotEmpty() -> settings.dock.mapNotNull { byPackage[it] }
+            settings.favorites.isNotEmpty() -> settings.favorites.mapNotNull { byPackage[it] }
+            settings.recents.isNotEmpty() -> settings.recents.mapNotNull { byPackage[it] }
+            else -> apps.take(5)
+        }.map { it.packageName }.toSet()
+        val checked = BooleanArray(apps.size) { apps[it].packageName in effective }
         AlertDialog.Builder(host, R.style.Theme_Volt_Dialog)
             .setTitle("Dock shortcuts (max 5)")
             .setMultiChoiceItems(apps.map { it.label }.toTypedArray(), checked) { _, index, value ->
