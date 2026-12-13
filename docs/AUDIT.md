@@ -7,9 +7,10 @@ records what is implemented, what is verified by command output, and what remain
 
 | Tag | Meaning |
 | --- | --- |
-| **Verified** | Reproduced by an automated command or test on the build host |
+| **Verified** | Reproduced by an automated command on the build host or by a recorded observation on the K2501 |
 | **Designed** | Implemented and reviewed in source; not exercised on the target device |
-| **Partial** | Implemented with a documented limitation |
+| **Partial** | Implemented with a documented limitation, or only part of the path was exercised |
+| **Blocked** | Depends on firmware or hardware that prevented the test |
 | **Unsupported** | Deliberately not implemented, with a stated reason |
 | **Not done** | Required work that has not been completed |
 
@@ -18,8 +19,8 @@ records what is implemented, what is verified by command output, and what remain
 | Requirement | Status | Evidence / notes |
 | --- | --- | --- |
 | Buildable Android launcher | **Verified** | `assembleDebug` and `assembleRelease` pass |
-| Tested app | **Partial** | 70 JVM tests pass; no instrumentation or device tests |
-| Installable APK | **Partial** | Signed, valid APK; no physical install performed |
+| Tested app | **Partial** | 70 JVM tests pass; install, launch, screens and customisation exercised on one K2501; no instrumentation tests |
+| Installable APK | **Verified** | Signed APK installed on a K2501 with `adb install -r` → `Success` |
 | Package `com.volt.launcher` | **Verified** | `aapt dump badging` |
 | Kotlin + native Views/XML | **Verified** | 52 Kotlin files, 12 XML layouts; no Compose/Flutter/RN |
 | ViewBinding enabled | **Verified** | `buildFeatures { viewBinding = true }` |
@@ -37,26 +38,26 @@ records what is implemented, what is verified by command output, and what remain
 
 | Requirement | Status | Evidence / notes |
 | --- | --- | --- |
-| Premium “Midnight EV” design | **Designed** | Dark layered palette, Canvas components, dynamic recolouring |
-| Seven named themes | **Verified in code** | `ThemeId` + `VoltTheme` catalogue (Midnight EV, Daylight, Night Vision, Electric Cyan, Graphite, Deep Purple, Aurora Green) |
+| Premium “Midnight EV” design | **Designed; partial device check** | Screens rendered at 1024 × 600; full visual review not completed |
+| Seven named themes | **Verified in code; partial device check** | `ThemeId` catalogue and palette; contrast preview checked, all themes not visually cycled |
 | Custom accent | **Designed** | `ThemeId.CUSTOM` with user-picked accent; resolver tested |
 | RHD and LHD layouts | **Designed** | Rail/panel re-attachment in `applyRhdLayout()` |
 | Quick strip | **Designed** | `QuickStripView` with clock, status, Focus, mode, screensaver, brightness, settings |
 | Mini bar | **Designed** | `MiniBarView` with transport and shortcuts |
-| Console-style dashboard | **Designed** | Clock, weather, media, navigation, quick actions, GPS, connectivity, dock |
-| Apps drawer | **Designed** | Search, sort, favourites, recents, pin, hide |
-| Media UI | **Designed** | Session metadata, artwork, seek, transport |
+| Console-style dashboard | **Designed; partial device check** | Dashboard rendered at 1024 × 600; every card not individually exercised |
+| Apps drawer | **Verified on device** | “31 installed”, search field and A–Z list rendered |
+| Media UI | **Designed; permission states checked** | Session metadata/transport not exercised because no session was exposed |
 | Navigation handoff | **Designed** | Preferred map + `geo:` intent; unit tests cover voice parsing |
-| Connectivity centre | **Designed** | Wi-Fi, Bluetooth audio, mobile/ethernet, internet, GPS |
-| GPS gauge / compass / trip | **Designed** | Canvas gauge/compass, haversine trip math tested |
+| Connectivity centre | **Verified on device** | Wi-Fi, Bluetooth, GPS provider and internet state displayed from framework APIs |
+| GPS gauge / compass / trip | **Designed; partial device check** | No-fix state shown honestly; real fix not available indoors |
 | Driving modes | **Designed** | Park, Drive, Night, Passenger, Minimal |
 | Focus mode | **Designed** | Hides information panel; media and controls remain |
 | Screensaver | **Designed** | In-app clock/media overlay, drift, tap to dismiss, Reduce Motion |
-| Settings | **Designed** | Appearance, layout, widgets, permissions, weather, OBD, backup, diagnostics |
-| Dashboard customisation | **Designed** | Widget order via up/down arrows, dock editor, card order |
-| Theme contrast check | **Designed** | `ColorContrast` (unit-tested) + theme preview |
-| Preferred media player | **Designed** | Setting + deterministic `MediaSelectionPolicy` (unit-tested) |
-| Backup / restore | **Verified** | `BackupCodec` tests: export, schema, rejection, mock stripping |
+| Settings | **Verified on device** | Appearance, layout, widgets, permissions, weather, OBD, backup, diagnostics rendered |
+| Dashboard customisation | **Verified on device** | Widget order survived force-stop/relaunch; dock editor capped and persisted |
+| Theme contrast check | **Verified on device** | Preview reported 18.1:1, 9.4:1 and 5.7:1 ratios |
+| Preferred media player | **Designed** | Setting + deterministic `MediaSelectionPolicy` (unit-tested); two-session device test blocked |
+| Backup / restore | **Verified in code** | `BackupCodec` tests: export, schema, rejection, mock stripping |
 
 ## 3. Data integrity
 
@@ -82,10 +83,11 @@ documented rather than hidden.
 
 | Requirement | Status | Evidence / notes |
 | --- | --- | --- |
-| Normal HOME activity, no overlays | **Verified in code** | No `SYSTEM_ALERT_WINDOW`, no overlay windows |
-| Reverse camera priority preserved | **Designed / device-unverified** | VOLT never reserves or overlays the camera |
-| Calls priority preserved | **Designed / device-unverified** | No telephony interception or audio-focus hijack |
-| Projection priority preserved | **Designed / device-unverified** | No projection interception |
+| Normal HOME activity, no overlays | **Verified on device** | Installed and launched as a normal activity; no overlay permission |
+| Stock launcher preserved | **Verified on device** | Stock launcher still installed; restored as selected HOME app |
+| Reverse camera priority preserved | **Designed / device-unverified** | VOLT never reserves or overlays the camera; physical reverse not triggered |
+| Calls priority preserved | **Designed / device-unverified** | No telephony interception or audio-focus hijack; no incoming call tested |
+| Projection priority preserved | **Designed / device-unverified** | No projection interception; no projection source tested |
 | No root / `su` / system writes | **Verified in code** | No `Runtime.exec`, `ProcessBuilder`, `/system`, `setprop` |
 | No firmware/partition changes | **Verified in code** | No such code paths |
 | No accessibility abuse | **Verified in code** | No `AccessibilityService` |
@@ -103,7 +105,10 @@ documented rather than hidden.
 | Signed release | **Verified** | APK Signature Scheme v2, RSA 4096 |
 | APK identity verified | **Verified** | `aapt` package, SDK, label |
 | ABI verified | **Verified** | No native libs; `armeabi-v7a` filter configured |
-| SHA-256 recorded | **Verified** | Release/debug hashes in `docs/STATUS.md` |
+| SHA-256 recorded | **Verified** | Release `52aa0571…`, debug `d1b20924…` in `docs/STATUS.md` |
+| Installed on target unit | **Verified** | K2501, 1024 × 600, Android 10; pulled APK byte-identical to release artifact |
+| Device UI/screens | **Verified** | All six screens, rail, Back, app drawer and dock/widget controls exercised |
+| HOME takeover | **Blocked by firmware** | VOLT selectable, but Home pinned to `com.android.launcher` |
 | Release keystore excluded from Git | **Verified** | `keys/` and `keystore.properties` gitignored |
 | Versioned release | **Verified** | versionCode 2, versionName 1.1.0 |
 | Signing scheme v1/v3 | **Not present** | v2 only; expected AGP behaviour for minSdk 29 |
@@ -126,8 +131,8 @@ documented rather than hidden.
 | Changelog | **Done** | `CHANGELOG.md` |
 | Honest completion report | **Done** | `docs/COMPLETION_REPORT.md` |
 | Consolidated audit | **Done** | `docs/MASTER_AUDIT.md` |
-| K2501 evidence log | **Done** | `docs/K2501_HARDWARE_FINDINGS.md` (all signals unverified) |
-| No hardware testing disclosed | **Verified** | Stated in README, STATUS and every install document |
+| K2501 evidence log | **Done** | `docs/K2501_HARDWARE_FINDINGS.md` records the 2026-12-13 session and remaining gaps |
+| Device claims disclosed accurately | **Verified** | README, STATUS, findings and test plan separate device-verified from unverified |
 
 ## 7. Isolation from other projects
 
@@ -138,26 +143,33 @@ documented rather than hidden.
 
 ## 8. Known gaps
 
-1. **No physical device testing.** Every runtime claim about HOME role, camera/call/projection
-   priority, touch, media, GPS, weather, Bluetooth OBD and stability is unverified.
+1. **Partial physical device testing only.** Install, launch, all six screens, Back, app
+   drawer, theme contrast, dock/widget persistence, permission states and reboot persistence
+   passed on one K2501. HOME takeover is blocked by that firmware, and reverse camera, calls,
+   projection, sleep/wake, media playback, outdoor GPS, weather, map handoff, OBD data and
+   long-run stability were not verified.
 2. **No instrumentation or UI tests.** All 70 tests are JVM unit tests; the build host has no
-   emulator or device.
+   emulator.
 3. **Lint warnings.** 222 warnings remain, mostly `HardcodedText`, `UnusedResources` and
    `SetTextI18n`, plus `SmallSp`, `UseKtx` and `DrawAllocation`. Zero errors; reviewed as
    non-blocking for this release.
 4. **English-only resources.**
 5. **v2-only APK signing.** Fine for Android 10; older platforms are out of scope.
 6. **Weather trust.** No certificate pinning; the API is public and unauthenticated.
-7. **OBD variability.** Adapter, protocol and vehicle dependent; no hardware test. Reconnect
-   bounds are unit-tested but the physical retry path is not.
-8. **Customisation is basic.** Widget order uses arrows, not drag-and-drop, by design for a
+7. **OBD variability.** Adapter, protocol and vehicle dependent. The paired adapter timed out
+   during this session; reconnect bounds are unit-tested but the physical retry path is not.
+8. **Vendor HOME pinning.** This K2501 firmware stores/accepts a default home but still
+   launches the stock launcher on Home. A firmware override was not attempted.
+9. **Customisation is basic.** Widget order uses arrows, not drag-and-drop, by design for a
    moving vehicle. There are no layout presets or per-screen themes.
-9. **APK bytes are not reproducible.** SHA-256 identifies this artifact, not a deterministic
-   rebuild.
+10. **APK bytes are not reproducible.** SHA-256 identifies this artifact, not a deterministic
+    rebuild.
 
 ## 9. Verdict
 
 The **software engineering deliverables** — source, build, tests, lint, signed artifact,
 documentation and open-source publication — are complete and verified. The **hardware
-deliverable** — a validated installation on a K2501 head unit — is **not** complete. VOLT is
-accurately described as a build-verified, device-unverified release.
+deliverable** — a validated installation on a K2501 head unit — is **partially** complete:
+the core install/UI/customisation path is proven on one unit, but the full safety matrix,
+HOME takeover and several real integrations remain unverified. VOLT is accurately described
+as a build-verified, partially device-verified release.

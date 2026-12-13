@@ -9,11 +9,14 @@
 | Android lint | **Passing** | 0 errors, 222 warnings |
 | Debug APK build | **Passing** | `assembleDebug` |
 | Release APK build and signing | **Passing** | `assembleRelease`, v2 signature verified |
-| Physical device / K2501 runtime | **Not performed** | No hardware available |
-| Automated UI / instrumentation | **Not implemented** | No emulator or device in the build environment |
+| Physical device / K2501 runtime | **Partial** | One unit on 2026-12-13: install, launch, screens, Back, dock/widget persistence, permissions, theme contrast and reboot persistence passed; see the execution log |
+| Automated UI / instrumentation | **Not implemented** | No emulator in the build environment |
 
 This document separates what is actually verified from what must still be tested on hardware.
-Nothing below is marked passing unless a command produced that result.
+Nothing below is marked passing unless a command or a recorded device observation produced
+that result. Device results refer to the single K2501 in
+[`docs/K2501_HARDWARE_FINDINGS.md`](docs/K2501_HARDWARE_FINDINGS.md); they are not a claim
+about every K2501 firmware.
 
 ## Automated test inventory
 
@@ -78,14 +81,14 @@ Expected v1.1.0 identity:
 - minSdk 29, targetSdk 29, label `VOLT`
 - APK Signature Scheme v2 verified, RSA 4096
 - certificate SHA-256 `65:E8:7C:69:…:F8:93`
-- release SHA-256 `44e9dfc4ba0e20e13bf46e050bff1f0960bf7b1f93c04720710984f267e1c480`
-- debug SHA-256 `a680d69bc8ec5e0cfe60e139f097f3b8ec05d7cc60f14fdc9a08e4a2e1f981ed`
+- release SHA-256 `52aa0571d2571b99666d743da053d0b6893764d921017b214ebe5306a86ceb2e`
+- debug SHA-256 `d1b2092452e6ace4ae254819be3485ba42299f093347f1e8709bf7087cf7a7c7`
   (see [`docs/STATUS.md`](docs/STATUS.md) for the authoritative values)
 
 ## Manual device test matrix
 
 Severity: **P0** blocks release, **P1** must fix before recommending, **P2** polish.
-All entries are **not executed**.
+Rows without an entry in the execution log below remain **not executed**.
 
 ### A. Installation and launcher role
 
@@ -207,6 +210,53 @@ All entries are **not executed**.
 | J4 | Crash injection (debug) | Local log written; app restarts | P2 |
 | J5 | 12-hour idle | No visible battery/animation drain | P2 |
 
+## Execution log — K2501, 2026-12-13
+
+Device: Allwinner K2501, `mercury_demo2`, Android 10 / API 29, 1024 × 600 @ 160 dpi.
+Release artifact: `52aa0571d2571b99666d743da053d0b6893764d921017b214ebe5306a86ceb2e`.
+The installed APK was pulled back and compared; it was byte-identical to the release artifact.
+
+| ID | Result | Evidence / note |
+| --- | --- | --- |
+| A1 | **PASS** | `adb install -r` → `Success`; package 1.1.0 / versionCode 2 |
+| A2 | **PASS** | MainActivity resumed; no `FATAL EXCEPTION` |
+| A3 | **FAIL (firmware)** | VOLT selected in Default Home, but Home resumed the stock launcher |
+| A4 | **FAIL (firmware)** | Selection persisted across reboot, but Home still resumed stock |
+| A5 | **PASS** | Settings → Back returned to dashboard; second Back stayed on dashboard |
+| A6 | **PASS** | `set-home-activity com.android.launcher` → `Success`; Launcher radio checked |
+| B1–B5 | **NOT RUN** | Requires physical reverse, incoming call, projection and sleep/ignition |
+| C1 | **PASS** | All six screens rendered at 1024 × 600; no clipping observed in the UI dumps |
+| C2 | **PASS** | Each rail item opened its screen |
+| C3 | **NOT RUN** | Every dashboard card was not individually exercised |
+| C4 | **NOT RUN** | RHD toggle not exercised in this session |
+| C5 | **NOT RUN** | Font scale not changed |
+| C6 | **NOT RUN** | Long-press menu not exercised |
+| C7 | **PARTIAL** | Theme contrast preview passed; all seven themes were not visually checked |
+| C8 | **PASS** | Media player moved below Navigation shortcut; order survived force-stop/relaunch; restored |
+| C9 | **NOT RUN** | Card reorder not exercised |
+| C10 | **PASS** | Five preselected; saving four removed one from the dock; saving five restored it |
+| D1 | **PASS** | Revoking notification access showed an explicit permission state, no fake track |
+| D2–D8 | **BLOCKED** | No active media session; the vendor local player exposed none |
+| E1 | **NOT RUN** | Permission-denied path was not exercised |
+| E2 | **NOT RUN** | GPS-disabled path was not exercised |
+| E3 | **PASS** | Provider enabled/started, no fix indoors; UI showed “Waiting for GPS fix” and `--` |
+| E4–E8 | **BLOCKED / NOT RUN** | No satellite fix; stale-fix and trip transitions not exercised |
+| F1 | **PASS** | No city configured; neutral “Add a weather location” state |
+| F2–F6 | **NOT RUN** | No city, offline/online weather or invalid-city test was performed |
+| G1 | **PASS** | Navigation screen showed “Not selected / Choose” |
+| G2–G4 | **NOT RUN** | No map app selection or destination handoff was performed |
+| H1 | **N/A** | A paired `OBDII` adapter was already present |
+| H2 | **PASS (error path)** | Selecting the adapter ended in “Timed out waiting for adapter”; no zeros or invented data |
+| H3–H7 | **BLOCKED** | No adapter initialisation, PIDs, DTC read or reconnect was reached |
+| I1 | **PARTIAL** | App, notification listener, location mode and selected-home state survived reboot; theme/layout change was not cycled |
+| I2–I5 | **NOT RUN** | Backup/restore/reset not exercised |
+| I6–I10 | **NOT RUN** | Panel/Focus/screensaver/minimal-mode checks not repeated |
+| I11 | **PASS** | WCAG preview reported text 18.1:1, secondary 9.4:1, accent 5.7:1 |
+| J1–J5 | **NOT RUN** | No 30-minute or 12-hour soak; no rapid-switch or low-memory run |
+
+Observed device identity and command excerpts are recorded in
+[`docs/K2501_HARDWARE_FINDINGS.md`](docs/K2501_HARDWARE_FINDINGS.md).
+
 ## Evidence log template
 
 For each manual run, record:
@@ -232,6 +282,9 @@ A build may be described as **release-candidate verified** only when:
 4. APK identity, signature and SHA-256 are recorded.
 5. The P0 manual matrix has been executed on the target unit without failures.
 
-As of v1.1.0, items 1–4 are satisfied. **Item 5 is not.** The project is honest about that
-distinction. Instrumentation and UI tests remain absent because the build host has no
-emulator or device; adding them without ever executing them would not be evidence.
+As of v1.1.0, items 1–4 are satisfied. Item 5 is **partially** satisfied: install, launch,
+Back, layout, dock/widget persistence and several honest-state checks passed on one K2501, but
+A3/A4 are blocked by the firmware's stock-launcher pin and the safety-critical B1–B5 checks
+were not executed. The release is therefore **not** fully device-verified. Instrumentation and
+UI tests remain absent because the build host has no emulator; adding them without executing
+them would not be evidence.

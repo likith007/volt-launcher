@@ -1,7 +1,8 @@
 # Implementation and Verification Checklist
 
 `[x]` = completed and verified where possible. `[ ]` = not done or not verifiable on this
-build host. Device items remain unchecked until a real K2501 unit is used.
+build host. A K2501 unit was used on 2026-12-13; checked device items below refer to that one
+unit only.
 
 ## Project foundation
 
@@ -122,6 +123,9 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] No native libraries in APK
 - [x] Release/debug SHA-256 recorded
 - [x] Certificate SHA-256 recorded
+- [x] Installed on a K2501; pulled APK byte-identical to release artifact
+- [x] Device-found `InfoPanelView` reinflate crash fixed
+- [x] Device-found dock-editor preselection fixed
 - [x] Keystore and passwords excluded from Git
 - [x] Version 1.1.0 / versionCode 2
 
@@ -155,23 +159,33 @@ build host. Device items remain unchecked until a real K2501 unit is used.
 - [x] Final feature work committed and pushed
 - [x] Duesy / APK-Lab untouched
 
-## On-device verification (OUTSTANDING)
+## On-device verification (K2501, 2026-12-13)
 
-- [ ] Install release APK on a K2501 unit
-- [ ] Select VOLT as HOME and persist across reboot
-- [ ] Verify 1024 × 600 layout and touch calibration
-- [ ] Verify Back/Home/media keys
+- [x] Install release APK on a K2501 unit
+- [x] Launch without a crash; all six screens render at 1024 × 600
+- [x] Verify rail navigation and Back handling
+- [x] Verify app drawer and connectivity status
+- [x] Verify theme contrast preview
+- [x] Verify widget-order persistence after force-stop
+- [x] Verify dock editor preselect, save-4 and restore-5
+- [x] Verify notification-access denial/allow states
+- [x] Verify no-fix GPS state is honest (`--`, “Waiting for GPS fix”)
+- [x] Verify OBD timeout is an error, not zeros
+- [x] Verify app/permission/selected-home state survives reboot
+- [x] Record device fingerprint and installed APK SHA-256
+- [x] Restore the stock launcher as the selected HOME app
+- [ ] Select VOLT as HOME and have Home open VOLT — **blocked by firmware pinning**
 - [ ] Verify reverse camera priority
 - [ ] Verify phone-call priority
 - [ ] Verify projection priority
-- [ ] Verify media session discovery and transport
-- [ ] Verify GPS speed, heading and trip
+- [ ] Verify sleep / ignition behaviour
+- [ ] Verify real media session discovery and transport
+- [ ] Verify GPS speed, heading and trip with a real fix
 - [ ] Verify weather online and cached
 - [ ] Verify map handoff
 - [ ] Verify Bluetooth OBD connection, PIDs and DTC read
-- [ ] Verify themes and RHD on the real panel
-- [ ] Verify widget/card order and dock editor persist
+- [ ] Verify RHD, font scale and all seven themes on the real panel
 - [ ] Verify preferred media player with two sessions
-- [ ] Verify stale GPS hiding and bounded OBD reconnect
+- [ ] Verify stale GPS hiding and bounded OBD reconnect on hardware
 - [ ] Run the full manual matrix in `TEST_PLAN.md`
-- [ ] Record device fingerprint, build SHA-256 and results
+- [ ] Run 30-minute and 12-hour stability tests

@@ -7,8 +7,13 @@ VOLT is a native Kotlin Android 10 automotive launcher built for an Allwinner K2
 verified, and what was not.
 
 **Bottom line:** the software is complete, builds cleanly, passes its test suite, produces a
-signed release APK, and is published as open source. It has **not** been installed or tested
-on a physical head unit. Hardware-dependent behaviour is therefore unverified.
+signed release APK, is published as open source, and has now been installed and exercised on
+one physical K2501 unit. That device session confirmed installation, launch, all six screens,
+Back handling, the dock editor, widget-order persistence, permission states, theme contrast
+and reboot persistence. It did **not** complete the full safety and hardware matrix: HOME
+takeover is pinned to the stock launcher by this firmware, and real media playback, outdoor
+GPS, weather, map handoff, OBD communication and the reverse/call/projection priority checks
+remain unverified.
 
 v1.1.0 is a reliability and customisation release: stale GPS and media data are no longer
 presented as live, OBD reconnects are bounded, and dashboard/widget/dock/theme
@@ -60,17 +65,17 @@ audit, master audit, checklist, implementation plan, K2501 hardware findings and
 
 ## Verification evidence
 
-Command:
+Build command:
 
 ```bash
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease \
-  --no-daemon --console=plain
+./gradlew --console=plain \
+  :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 ```
 
 Result:
 
 ```
-BUILD SUCCESSFUL
+BUILD SUCCESSFUL in 4m 21s
 ```
 
 | Check | Result |
@@ -89,8 +94,8 @@ BUILD SUCCESSFUL
 
 | Artifact | Size | SHA-256 |
 | --- | --- | --- |
-| Release APK | 6,179,046 bytes | `44e9dfc4ba0e20e13bf46e050bff1f0960bf7b1f93c04720710984f267e1c480` |
-| Debug APK | 8,121,410 bytes | `a680d69bc8ec5e0cfe60e139f097f3b8ec05d7cc60f14fdc9a08e4a2e1f981ed` |
+| Release APK | 6,180,318 bytes | `52aa0571d2571b99666d743da053d0b6893764d921017b214ebe5306a86ceb2e` |
+| Debug APK | 8,125,078 bytes | `d1b2092452e6ace4ae254819be3485ba42299f093347f1e8709bf7087cf7a7c7` |
 
 Signing certificate SHA-256:
 
@@ -101,14 +106,63 @@ Signing certificate SHA-256:
 The keystore and passwords are **not** in the repository. The release APK is not committed;
 hashes identify the artifact produced during verification. Rebuilding can change the bytes.
 
+## Device verification — one K2501, 2026-12-13
+
+| Field | Value |
+| --- | --- |
+| Model / product / device | K2501 / `mercury_demo2` / `mercury-demo` |
+| Hardware / platform | `sun50iw9p1` / Allwinner |
+| Android | 10 / API 29 |
+| Build fingerprint | `Allwinner/mercury_demo2/mercury-demo:10/QP1A.191105.004/eng.zhucy.20260916.165915:user/test-keys` |
+| Display / density | 1024 × 600 / 160 dpi |
+| Stock launcher | `com.android.launcher/com.android.launcher2.Launcher` |
+| Installed release | 1.1.0 / versionCode 2, `adb install -r` → `Success` |
+| Installed APK | Pulled back and byte-identical to the release artifact (`52aa0571…`) |
+| Signature | v2 verified, certificate `65:E8:7C:69:…:F8:93`, RSA 4096 |
+| ADB | `192.168.29.69:5555` |
+
+### Verified on the unit
+
+- Release APK installs, launches and remains crash-free during the exercised session.
+- All six screens render at 1024 × 600; rail navigation works; Back returns to the dashboard
+  and does not blank the screen.
+- App drawer reports 31 installed applications and renders search/list state.
+- Notification access is honest: revoking it shows a permission explanation and no fake
+  track; re-enabling restores the listener.
+- No active media session produces an explicit “No active media session” state.
+- Theme contrast preview reports real WCAG ratios (18.1:1 text, 9.4:1 secondary, 5.7:1 accent).
+- Dock editor preselects the effective five apps; saving four removes one from the dock, and
+  saving five restores it.
+- Widget order changes can be made with the arrows and survive a force-stop/relaunch.
+- Reboot preserves the app, notification listener, location mode and selected-home state.
+- Stock launcher remains installed and was restored as the selected HOME app.
+
+### Not verified / blocked on the unit
+
+- **HOME takeover is blocked by this firmware.** Default Home accepted and persisted VOLT,
+  but Home still opens `com.android.launcher`; the firmware properties
+  `persist.nwd.launcher.default=com.android.launcher`, `ro.nwd.start.launcher.by.fw=true`
+  and `zj.launcher.mode=main_launcher_mode` explain the pinning. No root or property writes
+  were attempted.
+- Media playback, transport, artwork and preferred-player selection: no active media session
+  was exposed, including by the vendor local player that loaded a track.
+- GPS speed/heading/trip and stale-fix transitions: provider was enabled and started, but no
+  satellite fix was available indoors; UI honestly showed “Waiting for GPS fix” and `--`.
+- Weather download and cached-weather transitions: no city was configured and no request was
+  made.
+- Navigation handoff: no destination/map run was performed.
+- OBD: the paired `OBDII` adapter timed out during initialisation; no PID or DTC data was
+  shown and no code was cleared.
+- Reverse camera, phone-call and projection priority; sleep/wake; long-run memory/battery
+  stability: not executed.
+- RHD, font-scale and every-theme visual checks were not completed on the unit.
+
 ## What was not done
 
-1. **No physical installation or device testing.** HOME selection, boot persistence, touch
-   calibration, reverse camera, calls, projection, media, GPS, weather, Bluetooth OBD and
-   long-run stability are unverified on the K2501. The new stale-data and reconnect paths are
-   likewise device-unverified.
+1. **No full P0 device matrix.** Installation, launch and Back passed, but HOME takeover is
+   blocked by firmware and reverse/call/projection/sleep-wake were not physically exercised.
 2. **No instrumentation or UI tests.** All 70 tests are JVM unit tests; the build host has no
-   emulator or device.
+   emulator.
 3. **No K2501 CAN/vendor integration.** Illumination, reverse, ignition, fuel and CAN remain
    `Unavailable` because no public interface was verified.
 4. **No localisation.** Resources are English only.
@@ -126,13 +180,15 @@ hashes identify the artifact produced during verification. Rebuilding can change
 - Least-privilege permissions; `RECORD_AUDIO` was removed because the system recognizer is
   used.
 - The Duesy / APK-Lab project was not touched; VOLT has its own repository and signing key.
+- The stock launcher remains installed; it was restored as the selected HOME app after the
+  test.
 
 ## Reproduce the verification
 
 ```bash
 # Build and test
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease \
-  --no-daemon --console=plain
+./gradlew --console=plain \
+  :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 
 # Artifact identity
 BT=$ANDROID_HOME/build-tools/36.0.0
@@ -142,17 +198,19 @@ sha256sum app/build/outputs/apk/release/app-release.apk
 unzip -l app/build/outputs/apk/release/app-release.apk | grep 'lib/'
 ```
 
-## Next step before calling it device-ready
+## Remaining work before calling it fully device-ready
 
-Execute the P0 matrix in [`TEST_PLAN.md`](../TEST_PLAN.md) on a real K2501 unit, record the
-device fingerprint and APK SHA-256, and update [`STATUS.md`](STATUS.md). Until then, the
-correct description is:
+Execute the unexecuted P0/P1 rows in [`TEST_PLAN.md`](../TEST_PLAN.md), especially reverse
+camera, calls, projection, real media/GPS/OBD, and the full boot/HOME behaviour if a firmware
+override is available. Record each result in
+[`docs/K2501_HARDWARE_FINDINGS.md`](K2501_HARDWARE_FINDINGS.md). Until then, the correct
+description is:
 
-> **VOLT v1.1.0 — build-verified, device-unverified.**
+> **VOLT v1.1.0 — build-verified and partially device-verified on one K2501.**
 
 ## Conclusion
 
 The engineering deliverable is complete: a premium, native, honest automotive launcher with
-tests, a signed artifact, full documentation and a public MIT-licensed repository. The only
-unfinished item is the one that cannot be done from the build host: proving it on the actual
-head unit.
+tests, a signed artifact, full documentation and a public MIT-licensed repository. A physical
+K2501 session now backs the core install/UI/customisation claims. The remaining gaps are
+hardware- and firmware-dependent, and they are documented rather than hidden.

@@ -9,9 +9,14 @@ accent, real media-session control, genuine connectivity and GPS status, navigat
 handoff, an application drawer, driving modes, Focus, a safe in-app screensaver, settings,
 local backup/restore, and optional read-only ELM327 OBD-II diagnostics.
 
-> **Status:** v1.1.0 is build- and test-verified on the build host. It has **not** yet been
-> installed on a physical K2501 head unit. Every claim in these documents is tagged with
-> its evidence level. See [`docs/STATUS.md`](docs/STATUS.md) and
+> **Status:** v1.1.0 is build- and test-verified on the build host and partially
+> device-verified on one physical Allwinner K2501 (2026-12-13). Installation, launch, all six
+> screens, Back, dock/widget persistence, notification/location states, theme contrast and
+> reboot persistence passed. HOME takeover is pinned to the stock launcher by that firmware;
+> real media, outdoor GPS, weather, map handoff, OBD data and the reverse/call/projection
+> priority checks remain unverified. Every claim in these documents is tagged with its
+> evidence level. See [`docs/STATUS.md`](docs/STATUS.md),
+> [`docs/K2501_HARDWARE_FINDINGS.md`](docs/K2501_HARDWARE_FINDINGS.md) and
 > [`docs/AUDIT.md`](docs/AUDIT.md).
 
 ## Highlights
@@ -47,7 +52,9 @@ Requires JDK 17+, Android SDK platform 37.1 and build-tools 36. On Termux/aarch6
 [`BUILD_GUIDE.md`](BUILD_GUIDE.md).
 
 Install the signed APK and choose **VOLT** as the HOME application. Keep the stock launcher
-installed. See [`INSTALLATION.md`](INSTALLATION.md) and [`ROLLBACK.md`](ROLLBACK.md).
+installed. Some K2501 firmware (including the tested unit) still opens the stock launcher on
+Home even when VOLT is selected; launch VOLT from the app list in that case. See
+[`INSTALLATION.md`](INSTALLATION.md) and [`ROLLBACK.md`](ROLLBACK.md).
 
 ## Documentation
 
@@ -67,7 +74,7 @@ installed. See [`INSTALLATION.md`](INSTALLATION.md) and [`ROLLBACK.md`](ROLLBACK
 | [docs/STATUS.md](docs/STATUS.md) | Current verified build evidence |
 | [docs/AUDIT.md](docs/AUDIT.md) | Requirement-by-requirement audit |
 | [docs/MASTER_AUDIT.md](docs/MASTER_AUDIT.md) | Consolidated v1.1.0 requirements audit |
-| [docs/K2501_HARDWARE_FINDINGS.md](docs/K2501_HARDWARE_FINDINGS.md) | Evidence log; all signals unverified |
+| [docs/K2501_HARDWARE_FINDINGS.md](docs/K2501_HARDWARE_FINDINGS.md) | Device evidence log; vendor signals remain unverified |
 | [docs/CHECKLIST.md](docs/CHECKLIST.md) | Implementation and verification checklist |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Milestones and remaining work |
 | [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) | Honest completion report |

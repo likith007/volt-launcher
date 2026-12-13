@@ -20,9 +20,12 @@ a device that exposes only `arm64-v8a`.
 
 Every compatibility claim below carries an evidence tag:
 
-- **Verified** — reproduced by an automated command on the build host.
+- **Verified** — reproduced by an automated command on the build host or by a recorded
+  observation on the tested K2501.
 - **Designed** — implemented against public Android APIs and reviewed in source, but not
   exercised on the target device.
+- **Partial** — part of the path was exercised on the tested K2501.
+- **Blocked** — firmware or hardware prevented the test.
 - **Unverified** — depends on the specific unit, firmware or third-party app.
 - **Unsupported** — deliberately not implemented.
 
@@ -30,19 +33,20 @@ Every compatibility claim below carries an evidence tag:
 | --- | --- | --- |
 | Builds for API 29 / armv7 | **Verified** | Debug and release APKs build; `aapt` reports minSdk 29, targetSdk 29 |
 | Release APK signature | **Verified** | APK Signature Scheme v2, RSA 4096 |
-| Launcher HOME role | **Designed** | `MAIN` + `HOME` + `LAUNCHER` intent filters; user selects VOLT as HOME |
-| 1024 × 600 layout | **Designed** | Fixed landscape shell sized for 600 dp height |
-| Touch interaction | **Designed** | 44–60 dp touch targets; no hover or keyboard dependency |
-| Media sessions | **Designed** | `MediaSessionManager`, requires notification access |
-| GPS speed / trip | **Designed** | `GPS_PROVIDER`, requires location permission and outdoor fix |
-| Wi-Fi / Bluetooth status | **Designed** | Public framework APIs |
-| Navigation handoff | **Designed** | `geo:` intent to a user-selected installed map app |
-| OBD-II over Bluetooth | **Designed** | ELM327-compatible SPP adapter; adapter and vehicle dependent |
-| Weather | **Designed** | Open-Meteo over HTTPS; requires internet |
-| Stock reverse camera | **Preserved by design** | VOLT never overlays or reserves the camera |
-| Phone calls / projection | **Preserved by design** | VOLT does not intercept calls, audio focus or projection |
+| Installation on a K2501 | **Verified** | Installed and launched; pulled APK byte-identical to release artifact |
+| Launcher HOME role | **Blocked by firmware** | VOLT selectable, but Home still opens the stock launcher on the tested unit |
+| 1024 × 600 layout | **Verified on device** | 1024 × 600 @ 160 dpi; all six screens rendered |
+| Touch interaction | **Partial device check** | Rail, dialogs, reorder arrows and dock editor responded |
+| Media sessions | **Partial** | Notification-access denial state verified; no active session available to play |
+| GPS speed / trip | **Partial** | Provider enabled; no fix indoors, honest “Waiting for GPS fix” shown |
+| Wi-Fi / Bluetooth status | **Verified on device** | Real framework state displayed |
+| Navigation handoff | **Designed** | `geo:` intent to a user-selected installed map app; not exercised |
+| OBD-II over Bluetooth | **Partial / blocked** | Adapter picker worked; paired adapter timed out during initialisation |
+| Weather | **Designed** | Open-Meteo over HTTPS; no city/download exercised |
+| Stock reverse camera | **Preserved by design** | VOLT never overlays or reserves the camera; reverse not triggered |
+| Phone calls / projection | **Preserved by design** | VOLT does not intercept calls, audio focus or projection; not triggered |
 | K2501 CAN / illumination / reverse signals | **Unsupported** | No verified public interface; see [K2501_INTEGRATION.md](K2501_INTEGRATION.md) |
-| Hardware installation on a real unit | **Unverified** | **No physical device testing has been performed** |
+| Hardware installation on a real unit | **Verified on one unit** | One K2501; results are not a guarantee for every firmware variant |
 
 ## Display and layout assumptions
 
@@ -119,8 +123,9 @@ Every compatibility claim below carries an evidence tag:
 
 ## Known limitations
 
-1. **No device testing yet.** Runtime behaviour on a K2501 unit — boot, HOME selection,
-   camera priority, audio routing, touch calibration — is unverified.
+1. **Partial device testing only.** One K2501 was used on 2026-12-13. HOME takeover is
+   blocked by its firmware; reverse/call/projection priority, sleep/wake, real media,
+   outdoor GPS, weather, map handoff, OBD data and long-run stability remain unverified.
 2. **No CAN data.** Fuel, range, climate, illumination, reverse and ignition are not shown
    as vehicle values. Only GPS speed is available.
 3. **English-only resources.** `resourceConfigurations` is limited to `en`.
@@ -131,6 +136,9 @@ Every compatibility claim below carries an evidence tag:
 6. **No over-the-air updates.** Manual APK installation only.
 7. **Some vendor units restrict background services.** Media discovery depends on the
    notification listener remaining enabled.
+8. **Vendor HOME pinning.** Some K2501 firmware accepts a default-home selection but still
+   launches the stock launcher on Home. Keep the stock launcher installed and launch VOLT
+   from the app list if needed.
 
 ## If your unit differs
 

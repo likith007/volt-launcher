@@ -4,7 +4,8 @@
 
 This plan records how VOLT was built, what remains, and the evidence required before any
 unverified claim becomes a supported one. Milestones 0–8 and 10 are complete. Milestone 9,
-physical K2501 validation, is the only remaining phase.
+physical K2501 validation, is **in progress**: one unit was exercised on 2026-12-13, with the
+full safety matrix still open.
 
 ## Milestones
 
@@ -19,7 +20,7 @@ physical K2501 validation, is the only remaining phase.
 | 6 | Integration polish and honest states | **Complete** | Permissions, caching, errors, read-only OBD, K2501 gate |
 | 7 | Tests, lint, build verification | **Complete** | 70 tests, 0 lint errors, four tasks pass |
 | 8 | Signing, release artifact, documentation, publication | **Complete** | v1.0.0 and v1.1.0 signed, documented and published |
-| 9 | Physical K2501 validation | **Not started** | Requires hardware |
+| 9 | Physical K2501 validation | **In progress** | 2026-12-13: install, launch, six screens, dock/widget persistence, permissions and reboot checks passed; HOME takeover blocked by firmware; safety matrix open |
 | 10 | v1.1.0 reliability and customisation | **Complete** | GPS/media freshness, bounded OBD reconnect, widget/dock/theme UI, 70 tests |
 
 ## Milestone 9 — device validation
@@ -41,6 +42,17 @@ physical K2501 validation, is the only remaining phase.
 4. Record screen photos and `logcat` for any failure.
 5. Measure memory and stability over a 30-minute and a 12-hour idle session.
 6. Decide: ship a v1.1.x fix, or promote v1.1.0 to device-verified.
+
+### Session result (one K2501, 2026-12-13)
+
+- Install, launch, all six screens, Back, app drawer, notification-access states, no-session
+  media state, theme contrast, dock editor, widget-order persistence and reboot persistence
+  passed.
+- HOME takeover returned `Success` but the firmware still opened the stock launcher.
+- Media, outdoor GPS, weather, map handoff, OBD data, reverse/call/projection priority and
+  soak testing were not completed.
+- Two device-found defects (info-panel reinflate crash, dock-editor preselection) were fixed
+  and rebuilt; see `docs/K2501_HARDWARE_FINDINGS.md`.
 
 ### Exit criteria
 
@@ -112,4 +124,5 @@ packages. See [`K2501_INTEGRATION.md`](../K2501_INTEGRATION.md).
 - [x] Signed APK (v1.1.0), identity/ABI/SHA-256 verified.
 - [x] Documentation and honest completion report.
 - [x] Public repository and MIT license.
-- [ ] Physical device validation (Milestone 9).
+- [x] Device install, launch, six screens, dock/widget persistence and reboot checks.
+- [ ] Full physical device validation (HOME takeover, safety matrix, real integrations, soak).

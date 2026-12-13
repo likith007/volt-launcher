@@ -3,9 +3,10 @@
 All notable changes to VOLT are documented here. The project follows a simple
 `MAJOR.MINOR.PATCH` scheme. Dates are ISO 8601.
 
-## [1.1.0] — 2026-12-12
+## [1.1.0] — 2026-12-12, updated 2026-12-13
 
-Reliability and customisation release. Still **build-verified, device-unverified**.
+Reliability and customisation release. Build-verified and **partially device-verified** on
+one K2501 (2026-12-13).
 
 ### Added
 
@@ -42,6 +43,11 @@ Reliability and customisation release. Still **build-verified, device-unverified
 - Media artwork from the previous track could remain after a track or session change.
 - OBD could retry endlessly and reset its attempt counter; busy states could race.
 - Widget order was stored but had no user interface.
+- **Device-found:** `InfoPanelView` could crash while re-inflating its children
+  (“specified child already has a parent”); reordering now happens inside the inflated
+  container.
+- **Device-found:** the dock editor did not preselect the effective fallback dock; it now
+  shows the same five apps the dashboard actually uses.
 
 ### Verification
 
@@ -50,15 +56,27 @@ Reliability and customisation release. Still **build-verified, device-unverified
 - `:app:lintDebug` — 0 errors, 222 warnings
 - `:app:assembleRelease` — pass, signed (APK Signature Scheme v2)
 - Package `com.volt.launcher` 1.1.0 (versionCode 2), minSdk 29, targetSdk 29, `VOLT`
-- Release APK SHA-256 `44e9dfc4ba0e20e13bf46e050bff1f0960bf7b1f93c04720710984f267e1c480`
-- Debug APK SHA-256 `a680d69bc8ec5e0cfe60e139f097f3b8ec05d7cc60f14fdc9a08e4a2e1f981ed`
+- Release APK SHA-256 `52aa0571d2571b99666d743da053d0b6893764d921017b214ebe5306a86ceb2e`
+- Debug APK SHA-256 `d1b2092452e6ace4ae254819be3485ba42299f093347f1e8709bf7087cf7a7c7`
+
+### Device evidence
+
+- Installed and launched on a K2501 (Android 10, 1024 × 600, `armeabi-v7a`). The pulled
+  `base.apk` was byte-identical to the release artifact above.
+- Passed: six-screen rendering, rail navigation, Back, app drawer, notification-access
+  denial state, no-session media state, theme contrast preview, dock editor save/restore,
+  widget-order persistence, reboot persistence, honest GPS no-fix and OBD timeout states.
+- Blocked/failed: this firmware pins Home to `com.android.launcher` even after VOLT is
+  selected; real media, outdoor GPS, weather, map handoff and OBD data were not exercised.
+- Full evidence: [`docs/K2501_HARDWARE_FINDINGS.md`](docs/K2501_HARDWARE_FINDINGS.md).
 
 ### Known limitations
 
-- **No physical device testing.** Boot, HOME selection, camera/call/projection priority,
-  touch calibration, audio routing and real media/GPS/OBD behaviour remain unverified.
-- Instrumentation and UI tests are still absent: the build host has neither an emulator nor a
-  device. All 70 tests are JVM unit tests.
+- **Partial physical device testing only.** Home takeover is firmware-blocked; reverse
+  camera, calls, projection, sleep/wake, media playback, outdoor GPS, weather, map handoff,
+  OBD data and long-run stability remain unverified.
+- Instrumentation and UI tests are still absent: the build host has no emulator. All 70 tests
+  are JVM unit tests.
 - K2501 CAN, illumination, reverse, ignition and fuel signals remain unimplemented because no
   public interface has been verified.
 - English-only resources; no OTA update channel; release uses v2 APK signing only.

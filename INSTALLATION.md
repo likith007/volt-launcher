@@ -1,8 +1,9 @@
 # Installation
 
-> **No physical device testing has been performed.** These steps are written from the Android
-> platform behaviour and the app's manifest. Follow them on a unit you can recover. Keep the
-> stock launcher installed and do not disable it.
+> **Tested on one K2501 (2026-12-13).** Installation, launch, all six screens and Back passed.
+> That unit's firmware still opens the stock launcher on Home even after VOLT is selected, so
+> keep the stock launcher installed and launch VOLT from the app list if needed. Follow these
+> steps on a unit you can recover. Do not disable the stock launcher.
 
 ## What you need
 
@@ -84,6 +85,16 @@ adb shell am start -a android.settings.HOME_SETTINGS
 Then choose VOLT. A reboot is not normally required, but some vendor firmware caches the
 HOME role until reboot.
 
+### K2501 firmware note (observed)
+
+On the tested K2501, the Default Home screen accepted **VOLT**, kept it selected across a
+reboot, and `cmd package set-home-activity` returned `Success` — but pressing Home still
+opened the stock `com.android.launcher`. The firmware properties
+`persist.nwd.launcher.default=com.android.launcher`,
+`ro.nwd.start.launcher.by.fw=true` and `zj.launcher.mode=main_launcher_mode` pin the stock
+launcher. Do not root the unit or write system properties to work around this. Launch VOLT
+from the app list and keep the stock launcher available.
+
 ## Recommended first-run setup
 
 | Feature | Steps | Permission |
@@ -132,15 +143,17 @@ adb logcat -d | grep -i 'com.volt.launcher' | tail -50
 
 On the device, verify:
 
-- [ ] Home opens VOLT and Back does not leave a blank screen.
-- [ ] Touch targets respond; no clipped text at the panel’s real density.
-- [ ] Notification access shows the real current track, or an explicit permission message.
-- [ ] GPS shows “searching” indoors and a real speed outdoors; no fabricated 0 km/h.
+- [x] The app installs and launches; Back does not leave a blank screen (tested).
+- [x] Touch targets respond at 1024 × 600; no clipped text observed (tested).
+- [x] Notification access shows a real track or an explicit permission message (denial and
+  no-session states tested).
+- [x] GPS shows “searching” indoors and no fake 0 km/h (tested; outdoor fix not tested).
+- [ ] Home opens VOLT automatically — blocked by firmware on the tested unit.
 - [ ] Weather loads over Wi-Fi and labels cached data when offline.
 - [ ] The preferred map app opens with a `geo:` handoff.
 - [ ] Reverse camera, phone calls and projection still take priority.
-- [ ] Settings survive a reboot.
-- [ ] Back, Home, media keys and the screensaver behave as expected.
+- [x] Settings and permissions survive a reboot (tested).
+- [ ] Back, Home, media keys and the screensaver behave as expected on every firmware.
 
 ## Things not to do
 

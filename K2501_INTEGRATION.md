@@ -8,6 +8,10 @@ Vehicle screen. Detection does **not** enable any vendor signal. Illumination, r
 ignition, fuel level and CAN status remain explicitly `Unavailable` until an interface is
 verified from real device evidence and a safe implementation is reviewed.
 
+A physical K2501 was inspected on 2026-12-13. Its model, fingerprint and vendor package list
+are recorded in [`docs/K2501_HARDWARE_FINDINGS.md`](docs/K2501_HARDWARE_FINDINGS.md). That
+session did **not** establish a public vendor contract, so no signal was promoted.
+
 This is deliberate. A launcher can look complete while displaying invented fuel, climate or
 CAN data. VOLT does not do that.
 
@@ -49,6 +53,20 @@ val detected =
 The raw strings are shown in Diagnostics. The detector is a hint, not proof. If a device
 does not match, VOLT uses the standard Android provider. If it does match, VOLT still uses
 the standard provider and only changes the capability descriptions and provider label.
+
+### Observed profile (2026-12-13)
+
+```text
+ro.product.manufacturer = Allwinner
+ro.product.model        = K2501
+ro.product.device       = mercury-demo
+ro.hardware             = sun50iw9p1
+ro.board.platform       = mercury
+ro.build.fingerprint    = Allwinner/mercury_demo2/mercury-demo:10/QP1A.191105.004/eng.zhucy.20260916.165915:user/test-keys
+```
+
+Vendor packages such as `com.nwd.can.help` and `com.nwd.can.setting` were present. Package
+names alone do not define a safe API, so this profile is evidence of detection only.
 
 ## Why no vendor API is shipped
 
