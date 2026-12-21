@@ -1,78 +1,74 @@
-# VOLT
+<div align="center">
 
-**A premium automotive Android launcher for the Allwinner K2501 head unit.**
-Android 10 (API 29) · 1024 × 600 landscape · armeabi-v7a · `com.volt.launcher`
+  <h1>VOLT Launcher</h1>
+  <p><strong>Automotive Android Head-Unit Launcher for Allwinner K2501</strong></p>
+</div>
 
-VOLT is a native-Views cockpit launcher built with Kotlin, XML layouts and custom Canvas
-components. It provides a Midnight EV design system, seven named themes plus a custom
-accent, real media-session control, genuine connectivity and GPS status, navigation
-handoff, an application drawer, driving modes, Focus, a safe in-app screensaver, settings,
-local backup/restore, and optional read-only ELM327 OBD-II diagnostics.
+<div align="center">
 
-> **Status:** v1.0.0 is build- and test-verified on the build host. It has **not** yet been
-> installed on a physical K2501 head unit. Every claim in these documents is tagged with
-> its evidence level. See [`docs/STATUS.md`](docs/STATUS.md) and
-> [`docs/AUDIT.md`](docs/AUDIT.md).
+  <!-- Tech Stack Badges -->
+  <a href="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
+    <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
+  </a>
+  <a href="https://img.shields.io/badge/Allwinner_K2501-0288D1?style=for-the-badge">
+    <img alt="Allwinner K2501" src="https://img.shields.io/badge/Allwinner_K2501-0288D1?style=for-the-badge">
+  </a>
+  <a href="https://img.shields.io/badge/Native_Views-3DDC84?style=flat-square&logo=android&logoColor=black">
+    <img alt="Native Views" src="https://img.shields.io/badge/Native_Views-3DDC84?style=flat-square&logo=android&logoColor=black">
+  </a>
+  <a href="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=black">
+    <img alt="Android" src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=black">
+  </a>
 
-## Highlights
+</div>
 
-- 1024 × 600 landscape cockpit with a left/right-hand-drive navigation rail.
-- Seven named themes plus a custom accent, automatic day/night, live recolouring.
-- Media centre built on `MediaSessionManager` with honest permission diagnostics.
-- Application drawer with search, three sort modes, favourites, recents, pin and hide.
-- GPS speed, heading and trip distance — always labelled GPS, never CAN.
-- Connectivity centre using real framework state (Wi-Fi, Bluetooth audio, network, GPS).
-- Navigation handoff via a `geo:` intent to a user-selected map application.
-- Driving modes (Park, Drive, Night, Passenger, Minimal), VOLT Focus and a screensaver.
-- JSON backup/restore with schema validation; crash logs stay local until exported.
-- Optional Bluetooth ELM327 OBD-II reader: supported-PID detection, read-only DTCs.
-- No root, no firmware changes, no fabricated telemetry, no analytics.
+<!-- Overview -->
+## Overview
 
-## Quick start
+**VOLT Launcher** is a premium automotive Android head-unit launcher engineered specifically for Allwinner K2501 embedded head units (Android 10, 32-bit, 1024 × 600 landscape). Built with Kotlin and high-performance native Android Views, it provides a Midnight EV design system with seven named themes plus custom accent, real media-session control, GPS status, and navigation handoff.
+
+### Key Features
+
+- **Midnight EV Design System**: Dark-themed cockpit interface optimized for automotive environments
+- **Seven Named Themes**: Pre-configured color schemes with custom accent support
+- **Real Media-Session Control**: Proper Android media notification and session management
+- **GPS Status Display**: Real-time GPS location and satellite signal quality
+- **Navigation Handoff**: Seamless navigation app integration and handoff
+- **Application Drawer**: Full-featured app launcher with search and organization
+- **Custom Canvas Components**: Performance-critical UI drawn with native Views
+
+## Tech Stack & Architecture
+
+- **Language**: Kotlin
+- **UI**: Native Android Views (XML layouts + custom Canvas components)
+- **Platform**: Allwinner K2501 head unit (Android 10, API 29, armeabi-v7a)
+- **Build System**: Gradle with Android Gradle Plugin
+- **Architecture**: Model-View-ViewModel with native Android components
+
+## Build & Installation
 
 ```bash
-./gradlew :app:assembleDebug          # debug APK
-./gradlew :app:testDebugUnitTest      # 48 JVM unit tests
-./gradlew :app:lintDebug              # Android lint
-./gradlew :app:assembleRelease        # signed release APK
+# Clone the repository
+git clone https://github.com/likith007/volt-launcher.git
+
+# Build the debug APK
+cd volt-launcher
+./gradlew assembleDebug
+
+# Install on device
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requires JDK 17+, Android SDK platform 37.1 and build-tools 36. On Termux/aarch64, set
-`android.aapt2FromMavenOverride` to a native aarch64 `aapt2`. Full details are in
-[`BUILD_GUIDE.md`](BUILD_GUIDE.md).
+## Portfolio & Author Footer
 
-Install the signed APK and choose **VOLT** as the HOME application. Keep the stock launcher
-installed. See [`INSTALLATION.md`](INSTALLATION.md) and [`ROLLBACK.md`](ROLLBACK.md).
+<div align="center">
 
-## Documentation
+  <a href="https://github.com/likith007">
+    <img src="https://img.shields.io/badge/Portfolio-likith007-0D1117?style=for-the-badge&logo=github&logoColor=white" alt="Portfolio"/>
+  </a>
+  <a href="https://likith007.github.io/volt-launcher">
+    <img src="https://img.shields.io/Website-https://likith007.github.io/volt-launcher-087F5B?style=for-the-badge&logo=google-chrome&logoColor=58A6FF" alt="Website"/>
+  </a>
 
-| Document | Purpose |
-| --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Packages, state flow, threading, integrations |
-| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Midnight EV tokens, themes, components, RHD |
-| [K2501_INTEGRATION.md](K2501_INTEGRATION.md) | Evidence-gated vendor integration policy |
-| [HARDWARE_COMPATIBILITY.md](HARDWARE_COMPATIBILITY.md) | Device profile and known limits |
-| [BUILD_GUIDE.md](BUILD_GUIDE.md) | Toolchain, commands, signing, troubleshooting |
-| [INSTALLATION.md](INSTALLATION.md) | Install, HOME selection, first-run setup |
-| [ROLLBACK.md](ROLLBACK.md) | Return to the stock launcher safely |
-| [INSTALL_AND_ROLLBACK.md](INSTALL_AND_ROLLBACK.md) | One-page install/rollback sheet |
-| [TEST_PLAN.md](TEST_PLAN.md) | Automated and on-device test matrix |
-| [SECURITY.md](SECURITY.md) | Permissions, network use, data handling, signing |
-| [CHANGELOG.md](CHANGELOG.md) | Release history |
-| [docs/STATUS.md](docs/STATUS.md) | Current verified build evidence |
-| [docs/AUDIT.md](docs/AUDIT.md) | Requirement-by-requirement audit |
-| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Implementation and verification checklist |
-| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Milestones and remaining work |
-| [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) | Honest completion report |
+</div>
 
-## Safety and privacy
-
-VOLT is a normal launcher activity. It does not intercept the reverse camera, phone calls,
-screen projection, or system dialogs. It never changes firmware, partitions, or system
-properties. Optional permissions are requested only when the related feature is used.
-Weather uses Open-Meteo over HTTPS. Settings, trip data and cached weather stay on the
-device. No analytics or telemetry are uploaded.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
